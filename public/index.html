@@ -1,0 +1,3553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pumpkin Greenhouse Monitoring System</title>
+    <!-- 引入Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- 引入Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    <!-- 引入Font Awesome图标 -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <style>
+        /* 添加一些自定义样式 */
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+        .status-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 5px;
+        }
+        .status-normal {
+            background-color: #10b981;
+        }
+        .status-warning {
+            background-color: #f59e0b;
+        }
+        .status-alert {
+            background-color: #ef4444;
+        }
+        .status-unknown {
+            background-color: #9ca3af;
+        }
+        .indicator-checkbox {
+            margin-right: 10px;
+        }
+        .page-container {
+            display: none;
+        }
+        .page-active {
+            display: block;
+        }
+        .weather-icon {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        .crop-stage-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-right: 8px;
+            margin-bottom: 4px;
+        }
+        .stage-germination { background-color: #dbeafe; color: #1e40af; }
+        .stage-seedling { background-color: #dcfce7; color: #166534; }
+        .stage-vegetative { background-color: #f0f9ff; color: #0c4a6e; }
+        .stage-flowering { background-color: #fef3c7; color: #92400e; }
+        .stage-fruiting { background-color: #fee2e2; color: #991b1b; }
+        .stage-maturation { background-color: #f3e8ff; color: #5b21b6; }
+        .recommendation-card {
+            border-left: 4px solid #10b981;
+            background-color: #f0fdf4;
+        }
+        .weather-update-time {
+            font-size: 0.8rem;
+            color: #6b7280;
+        }
+        .device-btn {
+            transition: all 0.2s ease;
+        }
+        .device-btn.active {
+            background-color: #10b981 !important;
+            color: white !important;
+        }
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 60px;
+            height: 34px;
+        }
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 34px;
+        }
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 26px;
+            width: 26px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        input:checked + .toggle-slider {
+            background-color: #10b981;
+        }
+        input:checked + .toggle-slider:before {
+            transform: translateX(26px);
+        }
+        .forecast-item {
+            border-right: 1px solid #e5e7eb;
+        }
+        .forecast-item:last-child {
+            border-right: none;
+        }
+        .parameter-range-good {
+            color: #10b981;
+            font-weight: 600;
+        }
+        .parameter-range-warning {
+            color: #f59e0b;
+            font-weight: 600;
+        }
+        .parameter-range-alert {
+            color: #ef4444;
+            font-weight: 600;
+        }
+        /* Bootstrap登录弹窗自定义样式 */
+        #loginModal .modal-content {
+            border-radius: 15px;
+            overflow: hidden;
+        }
+        #loginModal .modal-header {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            border-bottom: none;
+            padding: 1.5rem 1.5rem 0;
+        }
+        #loginModal .modal-body {
+            padding: 1.5rem;
+        }
+        #loginModal .form-control {
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+            border: 1px solid #e5e7eb;
+            transition: all 0.3s;
+        }
+        #loginModal .form-control:focus {
+            border-color: #10b981;
+            box-shadow: 0 0 0 0.25rem rgba(16, 185, 129, 0.25);
+        }
+        #loginModal .form-label {
+            font-weight: 500;
+            color: #374151;
+            margin-bottom: 0.5rem;
+        }
+        #loginModal .btn-login {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            border: none;
+            border-radius: 8px;
+            padding: 0.75rem;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        #loginModal .btn-login:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(16, 185, 129, 0.4);
+        }
+        #loginModal .login-footer {
+            font-size: 0.875rem;
+            color: #6b7280;
+        }
+        #loginModal .modal-title {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+        }
+        #loginModal .modal-title i {
+            font-size: 1.5rem;
+            margin-right: 10px;
+        }
+        .app-shell-header {
+            background: linear-gradient(135deg, #047857 0%, #059669 55%, #0f766e 100%);
+            position: sticky;
+            top: 0;
+            z-index: 20;
+        }
+        .service-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 10px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.14);
+            color: #ecfdf5;
+            font-size: 0.82rem;
+            white-space: nowrap;
+        }
+        .service-pill::before {
+            content: "";
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #9ca3af;
+            box-shadow: 0 0 0 3px rgba(156, 163, 175, 0.25);
+        }
+        .service-pill.online::before {
+            background: #86efac;
+            box-shadow: 0 0 0 3px rgba(134, 239, 172, 0.25);
+        }
+        .service-pill.offline::before {
+            background: #fca5a5;
+            box-shadow: 0 0 0 3px rgba(252, 165, 165, 0.25);
+        }
+        .btn:disabled,
+        button:disabled {
+            cursor: not-allowed;
+            opacity: 0.72;
+        }
+        .card-hover,
+        .bg-white.rounded-lg.shadow {
+            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+        }
+        .bg-white.rounded-lg.shadow:hover {
+            box-shadow: 0 14px 30px rgba(15, 23, 42, 0.10);
+        }
+        #login-error {
+            border: 0;
+            border-left: 4px solid #ef4444;
+            border-radius: 10px;
+        }
+        @media (max-width: 768px) {
+            .app-shell-header .container {
+                gap: 12px;
+                align-items: flex-start;
+                flex-direction: column;
+            }
+            .app-shell-header h1 {
+                font-size: 1.15rem;
+                line-height: 1.35;
+            }
+            .app-shell-header .header-actions {
+                width: 100%;
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Bootstrap登录弹窗 -->
+    <div class="modal fade" id="loginModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="loginModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header border-0">
+                    <h5 class="modal-title w-100 text-center" id="loginModalLabel">
+                        <i class="fa fa-leaf"></i> Pumpkin Greenhouse Monitoring System
+                    </h5>
+                </div>
+                <div class="modal-body">
+                    <form id="loginForm">
+                        <div class="mb-4">
+                            <label for="username" class="form-label">Username</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-end-0">
+                                    <i class="fa fa-user text-green-600"></i>
+                                </span>
+                                <input type="text" class="form-control border-start-0" id="username" placeholder="Enter username" value="admin" required>
+                            </div>
+                        </div>
+                        <div class="mb-4">
+                            <label for="password" class="form-label">Password</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-end-0">
+                                    <i class="fa fa-lock text-green-600"></i>
+                                </span>
+                                <input type="password" class="form-control border-start-0" id="password" placeholder="Enter password" value="123456" required>
+                                <button class="btn btn-outline-secondary border-start-0" type="button" id="togglePassword">
+                                    <i class="fa fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div id="login-error" class="alert alert-danger d-none" role="alert">
+                            <i class="fa fa-exclamation-circle me-2"></i>
+                            <span id="login-error-message">Invalid username or password (Default: admin/123456)</span>
+                        </div>
+                        <div class="d-grid gap-2 mb-4">
+                            <button type="submit" class="btn btn-login btn-lg text-white" id="login-button">
+                                <i class="fa fa-sign-in me-2"></i> Login
+                            </button>
+                        </div>
+                        <div class="login-footer text-center">
+                            <p class="mb-2"><strong>Test credentials:</strong> admin / 123456 | farmer / farmer123</p>
+                            <div class="border-top pt-3 mt-3">
+                                <p class="mb-1"><strong>Weather data source:</strong></p>
+                                <p class="small mb-0">Using open-meteo.com free API (No API key required)</p>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 主页面内容（默认隐藏） -->
+    <div id="main-content" class="hidden">
+        <header class="app-shell-header text-white p-4 shadow-md">
+            <div class="container mx-auto flex justify-between items-center">
+                <div class="flex items-center">
+                    <div class="w-10 h-10 mr-2 bg-white rounded-full flex items-center justify-center">
+                        <i class="fa fa-leaf text-green-600 text-xl"></i>
+                    </div>
+                    <h1 class="text-2xl font-bold">
+                        Pumpkin Greenhouse Monitoring System
+                    </h1>
+                </div>
+                <div class="header-actions flex items-center">
+                    <div id="service-status" class="service-pill mr-4">Checking API</div>
+                    <div class="mr-4 text-sm">
+                        Last updated: <span id="last-updated-time">--:--:--</span>
+                    </div>
+                    <div class="mr-4">
+                        <span id="user-welcome">Welcome, Admin</span>
+                    </div>
+                      
+                    <button id="logout-btn" class="bg-green-700 hover:bg-red-600 text-white py-2 px-4 rounded-lg transition-colors flex items-center">
+                        <i class="fa fa-sign-out mr-2"></i> Logout
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- 作物生长设置页面 -->
+        <div id="crop-settings-page" class="page-container">
+            <div class="container mx-auto p-4">
+                <div class="bg-white rounded-lg shadow p-4">
+                    <div class="flex justify-between items-center mb-3">
+                        <h2 class="text-xl font-semibold">Crop Growth Settings</h2>
+                        <button id="back-to-monitor-from-crop-btn" class="bg-gray-500 hover:bg-gray-600 text-white py-1 px-3 rounded-lg transition-colors flex items-center">
+                            <i class="fa fa-arrow-left mr-1"></i> Back to Monitoring
+                        </button>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                        <div class="bg-gray-50 p-4 rounded-lg">
+                            <h3 class="text-lg font-medium mb-4">Pumpkin Growth Information</h3>
+                            <div class="mb-4">
+                                <img src="ng_picture.jpg" alt="Pumpkin" class="w-full h-48 object-cover rounded-lg mb-4">
+                               
+                                <p class="text-gray-700 mb-2"><span class="font-semibold">Scientific Name:</span> Cucurbita spp.</p>
+                                <p class="text-gray-700 mb-2"><span class="font-semibold">Growth Cycle:</span> 90-120 days</p>
+                                <p class="text-gray-700 mb-2"><span class="font-semibold">Optimal Temperature:</span> 18-27°C</p>
+                                <p class="text-gray-700"><span class="font-semibold">Optimal Soil Temperature:</span> 20-30°C</p>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-gray-50 p-4 rounded-lg">
+                            <h3 class="text-lg font-medium mb-4">Configure Your Crop</h3>
+                            <div class="mb-4">
+                                <label class="block text-gray-700 mb-2" for="planting-date">
+                                    Planting Date
+                                </label>
+                                <input type="date" id="planting-date" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500" value="2025-08-01">
+                            </div>
+                            <div class="mb-4">
+                                <label class="block text-gray-700 mb-2" for="growth-cycle">
+                                    Growth Cycle (days)
+                                </label>
+                                <input type="number" id="growth-cycle" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500" value="105" min="90" max="120">
+                                <p class="text-xs text-gray-500 mt-1">For pumpkins: 90-120 days (default: 105)</p>
+                            </div>
+                            <button id="save-crop-settings" class="w-full bg-green-600 hover:bg-green-700 text-white py-2 px-4 rounded-lg transition-colors flex items-center justify-center">
+                                <i class="fa fa-save mr-2"></i> Save Settings
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-gray-50 p-4 rounded-lg mb-6">
+                        <h3 class="text-lg font-medium mb-4">Pumpkin Growth Stages</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                            <div class="bg-white p-4 rounded-lg shadow">
+                                <h4 class="font-medium mb-2 text-blue-700">1. Germination</h4>
+                                <p class="text-sm text-gray-600 mb-2"><span class="font-semibold">Duration:</span> 5-10 days</p>
+                                <p class="text-sm text-gray-600"><span class="font-semibold">Temperature:</span> 20-30°C</p>
+                            </div>
+                            <div class="bg-white p-4 rounded-lg shadow">
+                                <h4 class="font-medium mb-2 text-green-700">2. Seedling</h4>
+                                <p class="text-sm text-gray-600 mb-2"><span class="font-semibold">Duration:</span> 10-15 days</p>
+                                <p class="text-sm text-gray-600"><span class="font-semibold">Light:</span> 12-14 hours</p>
+                            </div>
+                            <div class="bg-white p-4 rounded-lg shadow">
+                                <h4 class="font-medium mb-2 text-cyan-700">3. Vegetative</h4>
+                                <p class="text-sm text-gray-600 mb-2"><span class="font-semibold">Duration:</span> 30-40 days</p>
+                                <p class="text-sm text-gray-600"><span class="font-semibold">Nitrogen:</span> High demand</p>
+                            </div>
+                            <div class="bg-white p-4 rounded-lg shadow">
+                                <h4 class="font-medium mb-2 text-yellow-700">4. Flowering</h4>
+                                <p class="text-sm text-gray-600 mb-2"><span class="font-semibold">Duration:</span> 20-30 days</p>
+                                <p class="text-sm text-gray-600"><span class="font-semibold">Pollination:</span> Critical phase</p>
+                            </div>
+                            <div class="bg-white p-4 rounded-lg shadow">
+                                <h4 class="font-medium mb-2 text-red-700">5. Fruiting</h4>
+                                <p class="text-sm text-gray-600 mb-2"><span class="font-semibold">Duration:</span> 20-30 days</p>
+                                <p class="text-sm text-gray-600"><span class="font-semibold">Water:</span> Consistent needed</p>
+                            </div>
+                            <div class="bg-white p-4 rounded-lg shadow">
+                                <h4 class="font-medium mb-2 text-purple-700">6. Maturation</h4>
+                                <p class="text-sm text-gray-600 mb-2"><span class="font-semibold">Duration:</span> 10-15 days</p>
+                                <p class="text-sm text-gray-600"><span class="font-semibold">Harvest:</span> Skin hardens</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 系统设置页面 -->
+        <div id="system-settings-page" class="page-container">
+            <div class="container mx-auto p-4">
+                <div class="bg-white rounded-lg shadow p-4">
+                    <div class="flex justify-between items-center mb-3">
+                        <h2 class="text-xl font-semibold">System Settings</h2>
+                        <button id="back-to-monitor-from-settings-btn" class="bg-gray-500 hover:bg-gray-600 text-white py-1 px-3 rounded-lg transition-colors flex items-center">
+                            <i class="fa fa-arrow-left mr-1"></i> Back to Monitoring
+                        </button>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- 参数阈值设置 -->
+                        <div class="bg-gray-50 p-4 rounded-lg">
+                            <h3 class="text-lg font-medium mb-4">Parameter Thresholds</h3>
+                            <div class="space-y-4">
+                                <!-- 空气温度 -->
+                                <div>
+                                    <label class="block text-gray-700 mb-1">Air Temperature Alert Range (°C)</label>
+                                    <div class="flex space-x-2">
+                                        <input type="number" id="air-temp-min" class="w-1/2 px-3 py-2 border border-gray-300 rounded-lg" placeholder="Min" value="20">
+                                        <input type="number" id="air-temp-max" class="w-1/2 px-3 py-2 border border-gray-300 rounded-lg" placeholder="Max" value="35">
+                                    </div>
+                                </div>
+                                
+                                <!-- 空气湿度 -->
+                                <div>
+                                    <label class="block text-gray-700 mb-1">Air Humidity Alert Range (%)</label>
+                                    <div class="flex space-x-2">
+                                        <input type="number" id="air-humidity-min" class="w-1/2 px-3 py-2 border border-gray-300 rounded-lg" placeholder="Min" value="50">
+                                        <input type="number" id="air-humidity-max" class="w-1/2 px-3 py-2 border border-gray-300 rounded-lg" placeholder="Max" value="85">
+                                    </div>
+                                </div>
+                                
+                                <!-- 光照强度 -->
+                                <div>
+                                    <label class="block text-gray-700 mb-1">Light Intensity Maximum (lux)</label>
+                                    <input type="number" id="light-max" class="w-full px-3 py-2 border border-gray-300 rounded-lg" value="8000">
+                                </div>
+                                
+                                <!-- CO2浓度 -->
+                                <div>
+                                    <label class="block text-gray-700 mb-1">CO₂ Concentration Range (ppm)</label>
+                                    <div class="flex space-x-2">
+                                        <input type="number" id="co2-min" class="w-1/2 px-3 py-2 border border-gray-300 rounded-lg" placeholder="Min" value="500">
+                                        <input type="number" id="co2-max" class="w-1/2 px-3 py-2 border border-gray-300 rounded-lg" placeholder="Max" value="650">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        、
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 主监控页面 -->
+        <div id="monitor-page" class="page-container page-active">
+            <div class="container mx-auto p-4">
+                <!-- 天气和作物状态摘要 -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
+                    <!-- 天气卡片 -->
+                    <div class="bg-white rounded-lg shadow p-4">
+                        <div class="flex justify-between items-center mb-3">
+                            <h2 class="text-xl font-semibold">Quzhou Weather</h2>
+                            <div class="flex space-x-2">
+                                <button id="refresh-weather-btn" class="bg-blue-500 hover:bg-blue-600 text-white py-1 px-3 rounded-lg transition-colors flex items-center text-sm">
+                                    <i class="fa fa-refresh mr-1"></i> Refresh
+                                </button>
+                                <button id="view-forecast-btn" class="bg-purple-500 hover:bg-purple-600 text-white py-1 px-3 rounded-lg transition-colors flex items-center text-sm">
+                                    <i class="fa fa-calendar mr-1"></i> Forecast
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- 更新时间显示 -->
+                        <div class="mb-3 flex items-center text-sm">
+                            <i class="fa fa-clock-o mr-1 text-gray-500"></i>
+                            <span id="weather-update-time" class="weather-update-time">Updating...</span>
+                        </div>
+                        
+                        <div class="flex items-center mb-4">
+                            <div class="text-center mr-4">
+                                <div id="weather-icon" class="weather-icon text-blue-500">
+                                    <i class="fa fa-sun-o"></i>
+                                </div>
+                                <div id="weather-description" class="text-gray-600">Clear sky</div>
+                            </div>
+                            <div>
+                                <div class="text-4xl font-bold" id="outdoor-temp">--°C</div>
+                                <div class="text-gray-600">Outdoor Temperature</div>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <div class="text-gray-600 mb-1">Humidity</div>
+                                <div class="text-xl font-semibold" id="outdoor-humidity">--%</div>
+                            </div>
+                            <div>
+                                <div class="text-gray-600 mb-1">Wind Speed</div>
+                                <div class="text-xl font-semibold" id="wind-speed">-- m/s</div>
+                            </div>
+                            <div>
+                                <div class="text-gray-600 mb-1">Pressure</div>
+                                <div class="text-xl font-semibold" id="pressure">-- hPa</div>
+                            </div>
+                            <div>
+                                <div class="text-gray-600 mb-1">Sunrise/Sunset</div>
+                                <div class="text-sm" id="sun-times">--:-- / --:--</div>
+                            </div>
+                        </div>
+                        <div class="mt-4 pt-4 border-t border-gray-200">
+                            <div class="text-sm text-gray-600 mb-1">Weather Impact on Greenhouse:</div>
+                            <div id="weather-impact" class="text-sm">No significant impact detected.</div>
+                        </div>
+                        
+                        <!-- 天气来源信息 -->
+                        <div class="mt-3 pt-2 border-t border-gray-100 text-xs text-gray-400">
+                            <i class="fa fa-info-circle mr-1"></i> Data source: open-meteo.com
+                        </div>
+                    </div>
+                    
+                    <!-- 作物生长阶段卡片 -->
+                    <div class="bg-white rounded-lg shadow p-4">
+                        <div class="flex justify-between items-center mb-3">
+                            <h2 class="text-xl font-semibold">Pumpkin Growth Stage</h2>
+                            <button id="go-to-crop-settings-btn" class="bg-green-500 hover:bg-green-600 text-white py-1 px-3 rounded-lg transition-colors flex items-center text-sm">
+                                <i class="fa fa-cog mr-1"></i> Settings
+                            </button>
+                        </div>
+                        <div class="mb-4">
+                            <div id="current-stage" class="crop-stage-badge stage-germination">Germination</div>
+                            
+                            <!-- 添加南瓜生长可视化canvas -->
+                            <div class="mt-3 mb-3">
+                                <div class="text-gray-600 mb-2 text-center font-medium">Pumpkin Growth Visualization</div>
+                                <canvas id="pumpkin-canvas" class="w-full h-48 border border-gray-200 rounded-lg"></canvas>
+                            </div>
+                            
+                            <div class="mt-2">
+                                <div class="text-gray-600 mb-1">Days since planting:</div>
+                                <div class="text-2xl font-bold" id="days-since-planting">--</div>
+                            </div>
+                            <div class="mt-2">
+                                <div class="text-gray-600 mb-1">Stage progress:</div>
+                                <div class="w-full bg-gray-200 rounded-full h-2.5">
+                                    <div id="stage-progress-bar" class="bg-green-600 h-2.5 rounded-full" style="width: 45%"></div>
+                                </div>
+                                <div class="text-xs text-gray-500 mt-1" id="stage-progress-text">45% through current stage</div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="text-gray-600 mb-2">Optimal conditions for current stage:</div>
+                            <div class="text-sm" id="optimal-conditions">
+                                <div class="mb-1"><span class="font-semibold">Temperature:</span> 20-30°C</div>
+                                <div class="mb-1"><span class="font-semibold">Light:</span> 12-14 hours daily</div>
+                                <div><span class="font-semibold">Humidity:</span> 60-70%</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 生长建议卡片 -->
+                    <div class="bg-white rounded-lg shadow p-4 recommendation-card">
+                        <h2 class="text-xl font-semibold mb-3">Growth Recommendations</h2>
+                        <div id="growth-recommendations">
+                            <div class="mb-2">
+                                <div class="font-medium text-green-700 mb-1">Light Adjustment:</div>
+                                <div class="text-sm">During the vegetative stage, maintain light intensity at 4000-6000 lux for optimal leaf growth.</div>
+                            </div>
+                            <div class="mb-2">
+                                <div class="font-medium text-green-700 mb-1">Temperature:</div>
+                                <div class="text-sm">Keep temperature between 20-27°C during daytime for optimal photosynthesis.</div>
+                            </div>
+                            <div>
+                                <div class="font-medium text-green-700 mb-1">Watering:</div>
+                                <div class="text-sm">Water deeply 2-3 times per week, ensuring soil remains moist but not waterlogged.</div>
+                            </div>
+                        </div>
+                        <div class="mt-4 pt-4 border-t border-green-200">
+                            <div class="text-sm text-gray-600">Last updated: <span id="recommendation-update-time">Just now</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 实时数据 -->
+                <div class="bg-white rounded-lg shadow p-4 mb-6">
+                    <div class="flex justify-between items-center mb-3">
+                        <h2 class="text-xl font-semibold">Real-time Data</h2>
+                        <div class="flex items-center">
+                            <button id="manual-update-btn" class="bg-blue-500 hover:bg-blue-600 text-white py-1 px-3 rounded-lg transition-colors flex items-center mr-2">
+                                <i class="fa fa-refresh mr-1"></i> Manual Update
+                            </button>
+                            <div class="text-sm text-gray-500">
+                                <i class="fa fa-refresh mr-1"></i> Auto-update every <span id="update-frequency-display">8</span> seconds
+                            </div>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+                        <!-- 空气温度卡片 -->
+                        <div class="border border-gray-200 rounded-lg p-4 flex flex-col items-center card-hover">
+                            <i class="fa fa-thermometer-half text-red-500 text-3xl mb-2"></i>
+                            <h3 class="text-gray-600">Air Temperature</h3>
+                            <p id="air-temp-value" class="text-2xl font-bold">--°C</p>
+                            <div class="mt-2 flex items-center">
+                                <span id="air-temp-status" class="status-indicator status-normal"></span>
+                                <span id="air-temp-status-text" class="text-xs text-gray-500">Normal</span>
+                            </div>
+                        </div>
+
+                        <!-- 空气湿度卡片 -->
+                        <div class="border border-gray-200 rounded-lg p-4 flex flex-col items-center card-hover">
+                            <i class="fa fa-tint text-blue-500 text-3xl mb-2"></i>
+                            <h3 class="text-gray-600">Air Humidity</h3>
+                            <p id="air-humidity-value" class="text-2xl font-bold">--%</p>
+                            <div class="mt-2 flex items-center">
+                                <span id="air-humidity-status" class="status-indicator status-normal"></span>
+                                <span id="air-humidity-status-text" class="text-xs text-gray-500">Normal</span>
+                            </div>
+                        </div>
+
+                        <!-- 光照强度卡片 -->
+                        <div class="border border-gray-200 rounded-lg p-4 flex flex-col items-center card-hover">
+                            <i class="fa fa-sun-o text-yellow-500 text-3xl mb-2"></i>
+                            <h3 class="text-gray-600">Light Intensity</h3>
+                            <p id="light-value" class="text-2xl font-bold">--lux</p>
+                            <div class="mt-2 flex items-center">
+                                <span id="light-status" class="status-indicator status-normal"></span>
+                                <span id="light-status-text" class="text-xs text-gray-500">Normal</span>
+                            </div>
+                        </div>
+
+                        <!-- CO2浓度卡片 -->
+                        <div class="border border-gray-200 rounded-lg p-4 flex flex-col items-center card-hover">
+                            <i class="fa fa-cloud text-purple-500 text-3xl mb-2"></i>
+                            <h3 class="text-gray-600">CO₂ Concentration</h3>
+                            <p id="co2-value" class="text-2xl font-bold">--ppm</p>
+                            <div class="mt-2 flex items-center">
+                                <span id="co2-status" class="status-indicator status-normal"></span>
+                                <span id="co2-status-text" class="text-xs text-gray-500">Normal</span>
+                            </div>
+                        </div>
+                        
+                        <!-- 土壤温度卡片 -->
+                        <div class="border border-gray-200 rounded-lg p-4 flex flex-col items-center card-hover">
+                            <i class="fa fa-thermometer-full text-pink-500 text-3xl mb-2"></i>
+                            <h3 class="text-gray-600">Soil Temperature</h3>
+                            <p id="soil-temp-value" class="text-2xl font-bold">--°C</p>
+                            <div class="mt-2 flex items-center">
+                                <span id="soil-temp-status" class="status-indicator status-normal"></span>
+                                <span id="soil-temp-status-text" class="text-xs text-gray-500">Normal</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 添加的参数范围与危险区间表格 -->
+                <div class="bg-white rounded-lg shadow p-4 mb-6">
+                    <h2 class="text-xl font-semibold mb-3">Parameter Ranges & Danger Zones</h2>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full">
+                            <thead>
+                                <tr class="bg-gray-100">
+                                    <th class="py-2 px-4 text-left">Parameter</th>
+                                    <th class="py-2 px-4 text-left">Normal Range</th>
+                                    <th class="py-2 px-4 text-left">Danger Zone</th>
+                                    <th class="py-2 px-4 text-left">Current Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="parameter-ranges-body">
+                                <!-- 空气温度 -->
+                                <tr class="border-b border-gray-200">
+                                    <td class="py-2 px-4 font-medium">Air Temperature</td>
+                                    <td class="py-2 px-4">15-40°C</td>
+                                    <td class="py-2 px-4 text-red-500 font-medium">&lt; 15°C or &gt; 40°C</td>
+                                    <td class="py-2 px-4">
+                                        <span id="range-air-temp-status" class="text-xs px-2 py-1 rounded-full bg-green-100 text-green-800">Normal</span>
+                                    </td>
+                                </tr>
+                                <!-- 空气湿度 -->
+                                <tr class="border-b border-gray-200">
+                                    <td class="py-2 px-4 font-medium">Air Humidity</td>
+                                    <td class="py-2 px-4">40-90%</td>
+                                    <td class="py-2 px-4 text-red-500 font-medium">&lt; 40% or &gt; 90%</td>
+                                    <td class="py-2 px-4">
+                                        <span id="range-air-humidity-status" class="text-xs px-2 py-1 rounded-full bg-green-100 text-green-800">Normal</span>
+                                    </td>
+                                </tr>
+                                <!-- 光照强度 -->
+                                <tr class="border-b border-gray-200">
+                                    <td class="py-2 px-4 font-medium">Light Intensity</td>
+                                    <td class="py-2 px-4">0-2500 lux</td>
+                                    <td class="py-2 px-4 text-red-500 font-medium">&gt; 2500 lux</td>
+                                    <td class="py-2 px-4">
+                                        <span id="range-light-status" class="text-xs px-2 py-1 rounded-full bg-green-100 text-green-800">Normal</span>
+                                    </td>
+                                </tr>
+                                <!-- CO2浓度 -->
+                                <tr class="border-b border-gray-200">
+                                    <td class="py-2 px-4 font-medium">CO₂ Concentration</td>
+                                    <td class="py-2 px-4">300-1000 ppm</td>
+                                    <td class="py-2 px-4 text-red-500 font-medium">&lt; 300 ppm or &gt; 1000 ppm</td>
+                                    <td class="py-2 px-4">
+                                        <span id="range-co2-status" class="text-xs px-2 py-1 rounded-full bg-green-100 text-green-800">Normal</span>
+                                    </td>
+                                </tr>
+                                <!-- 土壤温度 -->
+                                <tr>
+                                    <td class="py-2 px-4 font-medium">Soil Temperature</td>
+                                    <td class="py-2 px-4">15-40°C</td>
+                                    <td class="py-2 px-4 text-red-500 font-medium">&lt; 15°C or &gt; 40°C</td>
+                                    <td class="py-2 px-4">
+                                        <span id="range-soil-temp-status" class="text-xs px-2 py-1 rounded-full bg-green-100 text-green-800">Normal</span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="mt-3 text-sm text-gray-500">
+                        <i class="fa fa-info-circle mr-1"></i> Danger zones indicate conditions that may harm pumpkin growth.
+                    </div>
+                </div>
+
+                <!-- 实时趋势图 -->
+                <div class="bg-white rounded-lg shadow p-4 mb-6">
+                    <div class="flex flex-wrap justify-between items-start gap-2 mb-3">
+                        <h2 class="text-xl font-semibold">Real-time Trends</h2>
+                        <div class="text-xs text-gray-500 bg-gray-50 border border-gray-200 rounded px-2 py-1">
+                            Trend view: each line is scaled within the visible window; hover to see real values.
+                        </div>
+                    </div>
+                    <div class="h-[520px] md:h-[560px]">
+                        <canvas id="real-time-chart"></canvas>
+                    </div>
+                </div>
+
+                <!-- 历史数据分析 -->
+                <div class="bg-white rounded-lg shadow p-4 mb-6">
+                    <h2 class="text-xl font-semibold mb-3">Historical Data Analysis</h2>
+                    <div class="flex flex-wrap mb-4">
+                        <div class="mr-4 mb-2">
+                            <label class="block text-gray-700 mb-1">Select Date:</label>
+                            <select id="date-select" class="px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500">
+                                <!-- 日期选项将通过JavaScript动态填充 -->
+                            </select>
+                        </div>
+                        <div class="mb-2">
+                            <label class="block text-gray-700 mb-1">Select Indicators:</label>
+                            <div class="flex flex-wrap">
+                                <label class="indicator-checkbox"><input type="checkbox" class="indicator-select" value="airTemperature" checked> Air Temperature</label>
+                                <label class="indicator-checkbox"><input type="checkbox" class="indicator-select" value="airHumidity" checked> Air Humidity</label>
+                                <label class="indicator-checkbox"><input type="checkbox" class="indicator-select" value="lightIntensity" checked> Light Intensity</label>
+                                <label class="indicator-checkbox"><input type="checkbox" class="indicator-select" value="co2" checked> CO₂ Concentration</label>
+                                <label class="indicator-checkbox"><input type="checkbox" class="indicator-select" value="soilTemperature" checked> Soil Temperature</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="h-[500px] md:h-[540px]">
+                        <canvas id="history-chart"></canvas>
+                    </div>
+                </div>
+
+                <!-- 异常预警 -->
+                <div class="bg-white rounded-lg shadow p-4">
+                    <div class="flex justify-between items-center mb-3">
+                        <h2 class="text-xl font-semibold">Anomaly Alerts <span class="text-red-500 text-sm bg-red-100 px-2 py-1 rounded-full">7 days</span></h2>
+                        <div class="flex space-x-2">
+                            <button id="export-alarms-btn" class="bg-green-500 hover:bg-green-600 text-white py-1 px-3 rounded-lg transition-colors flex items-center">
+                                <i class="fa fa-download mr-1"></i> Export CSV
+                            </button>
+                            <button id="view-all-alarms-btn" class="bg-blue-500 hover:bg-blue-600 text-white py-1 px-3 rounded-lg transition-colors flex items-center">
+                                <i class="fa fa-list-alt mr-1"></i> View All Anomalies
+                            </button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full">
+                            <thead>
+                                <tr class="bg-gray-100">
+                                    <th class="py-2 px-4 text-left">Time</th>
+                                    <th class="py-2 px-4 text-left">Parameter</th>
+                                    <th class="py-2 px-4 text-left">Value</th>
+                                    <th class="py-2 px-4 text-left">Status</th>
+                                    <th class="py-2 px-4 text-left">Solution</th>
+                                </tr>
+                            </thead>
+                            <tbody id="alarm-table-body">
+                                <!-- 警报数据将通过JavaScript动态填充 -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 天气预报页面 -->
+        <div id="weather-forecast-page" class="page-container">
+            <div class="container mx-auto p-4">
+                <div class="bg-white rounded-lg shadow p-4">
+                    <div class="flex justify-between items-center mb-3">
+                        <h2 class="text-xl font-semibold">24-Hour Weather Forecast for Quzhou</h2>
+                        <button id="back-to-monitor-from-forecast-btn" class="bg-gray-500 hover:bg-gray-600 text-white py-1 px-3 rounded-lg transition-colors flex items-center">
+                            <i class="fa fa-arrow-left mr-1"></i> Back to Monitoring
+                        </button>
+                    </div>
+                    
+                    <div class="bg-blue-50 p-4 rounded-lg mb-6">
+                        <div class="flex items-center mb-2">
+                            <i class="fa fa-info-circle text-blue-500 mr-2"></i>
+                            <span class="text-blue-700 font-medium">Forecast information updates every 15 minutes</span>
+                        </div>
+                        <p class="text-sm text-gray-600">This forecast shows temperature, precipitation probability, and conditions for the next 24 hours.</p>
+                    </div>
+                    
+                    <!-- 天气预报卡片 -->
+                    <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4 mb-6">
+                        <!-- 将通过JavaScript动态生成 -->
+                    </div>
+                    
+                    <!-- 温度趋势图 -->
+                    <div class="bg-gray-50 p-4 rounded-lg">
+                        <h3 class="text-lg font-medium mb-4">Temperature Trend</h3>
+                        <div class="h-64">
+                            <canvas id="forecast-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 异常数据历史页面 -->
+        <div id="alarm-history-page" class="page-container">
+            <div class="container mx-auto p-4">
+                <div class="bg-white rounded-lg shadow p-4">
+                    <div class="flex justify-between items-center mb-3">
+                        <h2 class="text-xl font-semibold">Historical Anomaly Data</h2>
+                        <button id="back-to-monitor-btn" class="bg-gray-500 hover:bg-gray-600 text-white py-1 px-3 rounded-lg transition-colors flex items-center">
+                            <i class="fa fa-arrow-left mr-1"></i> Back to Monitoring
+                        </button>
+                    </div>
+                    
+                    <!-- 搜索和过滤区域 -->
+                    <div class="bg-gray-50 p-4 rounded-lg mb-4">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                            <div>
+                                <label class="block text-gray-700 mb-2">Parameter:</label>
+                                <select id="alarm-index-filter" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500">
+                                    <option value="">All Parameters</option>
+                                    <option value="Air Temperature">Air Temperature</option>
+                                    <option value="Air Humidity">Air Humidity</option>
+                                    <option value="Light Intensity">Light Intensity</option>
+                                    <option value="CO2 Concentration">CO2 Concentration</option>
+                                    <option value="Soil Temperature">Soil Temperature</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-gray-700 mb-2">Start Time:</label>
+                                <input type="datetime-local" id="alarm-start-time" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500">
+                            </div>
+                            <div>
+                                <label class="block text-gray-700 mb-2">End Time:</label>
+                                <input type="datetime-local" id="alarm-end-time" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500">
+                            </div>
+                        </div>
+                        <div class="flex justify-between">
+                            <button id="export-history-btn" class="bg-green-500 hover:bg-green-600 text-white py-2 px-4 rounded-lg transition-colors flex items-center">
+                                <i class="fa fa-download mr-1"></i> Export Selected
+                            </button>
+                            <div class="flex space-x-2">
+                                <button id="search-alarms-btn" class="bg-blue-500 hover:bg-blue-600 text-white py-2 px-4 rounded-lg transition-colors flex items-center">
+                                    <i class="fa fa-search mr-1"></i> Search Anomalies
+                                </button>
+                                <button id="reset-alarm-filters-btn" class="bg-gray-500 hover:bg-gray-600 text-white py-2 px-4 rounded-lg transition-colors flex items-center">
+                                    <i class="fa fa-refresh mr-1"></i> Reset Filters
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 异常数据表格 -->
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full">
+                            <thead>
+                                <tr class="bg-gray-100">
+                                    <th class="py-2 px-4 text-left">Time</th>
+                                    <th class="py-2 px-4 text-left">Parameter</th>
+                                    <th class="py-2 px-4 text-left">Value</th>
+                                    <th class="py-2 px-4 text-left">Status</th>
+                                    <th class="py-2 px-4 text-left">Solution</th>
+                                </tr>
+                            </thead>
+                            <tbody id="alarm-history-table-body">
+                                <!-- 历史警报数据将通过JavaScript动态填充 -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="mt-4 flex justify-between items-center">
+                        <div class="text-sm text-gray-500">
+                            Showing <span id="alarm-history-count">0</span> anomaly records
+                        </div>
+                        <div class="flex space-x-2">
+                            <button id="prev-page-btn" class="bg-gray-200 hover:bg-gray-300 text-gray-700 py-1 px-3 rounded transition-colors">
+                                Previous
+                            </button>
+                            <span class="py-1 px-3">Page <span id="current-page">1</span></span>
+                            <button id="next-page-btn" class="bg-gray-200 hover:bg-gray-300 text-gray-700 py-1 px-3 rounded transition-colors">
+                                Next
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS Bundle with Popper -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        // 全局变量
+        let sensorData = [];
+        let currentDataIndex = 0;
+        let dataUpdateInterval;
+        let weatherUpdateInterval;
+        let realTimeChart;
+        let historyChart;
+        let forecastChart;
+        let realTimeDataPoints = [];
+        const MAX_REALTIME_POINTS = 50; // 实时图表显示的最大数据点数
+        const realTimeMetrics = [
+            { key: "airTemperature", label: "Air Temperature", unit: "C" },
+            { key: "airHumidity", label: "Air Humidity", unit: "%" },
+            { key: "lightIntensity", label: "Light Intensity", unit: "lux" },
+            { key: "co2", label: "CO2", unit: "ppm" },
+            { key: "soilTemperature", label: "Soil Temperature", unit: "C" }
+        ];
+        
+        // 异常数据相关
+        let allAlarms = [];
+        let filteredAlarms = [];
+        let currentAlarmPage = 1;
+        const ALARMS_PER_PAGE = 20;
+
+        // 系统设置
+        let systemSettings = {
+            // 参数阈值
+            airTempMin: 20,
+            airTempMax: 35,
+            airHumidityMin: 50,
+            airHumidityMax: 85,
+            lightMax: 8000,
+            co2Min: 500,
+            co2Max: 650,
+            
+            // 系统偏好
+            autoIrrigation: true,
+            notifications: true,
+            updateFrequency: 8000, // 8 seconds
+            weatherUpdateFrequency: 15 * 60 * 1000 // 15 minutes
+        };
+
+        // 天气预报数据
+        let forecastData = [];
+
+        // 危险区间配置（根据您的要求）
+        const dangerRanges = {
+            airTemperature: { min: 15, max: 40 },           // < 15℃ 或 > 40℃
+            airHumidity: { min: 40, max: 90 },              // < 40% 或 > 90%
+            lightIntensity: { max: 2500 },                  // > 2500 lux
+            co2: { min: 300, max: 1000 },                   // < 300 ppm 或 > 1000 ppm
+            soilTemperature: { min: 15, max: 40 }           // < 15℃ 或 > 40℃
+        };
+
+        // 正常范围配置（用于显示在状态中）
+        function getNormalRanges() {
+            return {
+                "Air Temperature": `${dangerRanges.airTemperature.min}-${dangerRanges.airTemperature.max}°C`,
+                "Air Humidity": `${dangerRanges.airHumidity.min}-${dangerRanges.airHumidity.max}%`,
+                "Light Intensity": `0-${dangerRanges.lightIntensity.max} lux`,
+                "CO2 Concentration": `${dangerRanges.co2.min}-${dangerRanges.co2.max} ppm`,
+                "Soil Temperature": `${dangerRanges.soilTemperature.min}-${dangerRanges.soilTemperature.max}°C`
+            };
+        }
+
+        // 作物生长阶段配置（南瓜）
+        const PUMPKIN_GROWTH_STAGES = [
+            { name: "Germination", duration: 10, tempMin: 20, tempMax: 30, lightHours: 12, humidityMin: 60, humidityMax: 70 },
+            { name: "Seedling", duration: 15, tempMin: 18, tempMax: 25, lightHours: 14, humidityMin: 50, humidityMax: 65 },
+            { name: "Vegetative", duration: 40, tempMin: 20, tempMax: 27, lightHours: 14, humidityMin: 50, humidityMax: 70 },
+            { name: "Flowering", duration: 25, tempMin: 18, tempMax: 24, lightHours: 12, humidityMin: 40, humidityMax: 60 },
+            { name: "Fruiting", duration: 30, tempMin: 20, tempMax: 25, lightHours: 12, humidityMin: 45, tempMax: 65 },
+            { name: "Maturation", duration: 15, tempMin: 15, tempMax: 22, lightHours: 10, humidityMin: 40, humidityMax: 55 }
+        ];
+
+        // 天气数据
+        let weatherData = {
+            temp: 25,
+            humidity: 65,
+            description: "Clear sky",
+            windSpeed: 3.5,
+            pressure: 1013,
+            sunrise: "06:00",
+            sunset: "18:30",
+            icon: "fa-sun-o",
+            updateTime: "2025-08-08 14:30:25",
+            timezone: 28800,
+            city: "Quzhou",
+            country: "CN"
+        };
+
+        // 作物设置
+        let cropSettings = {
+            plantingDate: "2025-08-01",
+            growthCycle: 105, // days
+            currentStage: "Germination",
+            daysSincePlanting: 0,
+            stageProgress: 0
+        };
+
+        // 当前用户信息
+        let currentUser = {
+            username: "admin",
+            name: "Administrator",
+            role: "admin"
+        };
+
+        // API基础URL
+        const API_BASE_URL = "/api";
+
+        // DOM元素获取
+        const loginModal = new bootstrap.Modal(document.getElementById('loginModal'));
+        const mainContent = document.getElementById("main-content");
+        const loginForm = document.getElementById('loginForm');
+        const loginBtn = document.getElementById("login-button");
+        const logoutBtn = document.getElementById("logout-btn");
+        const manualUpdateBtn = document.getElementById("manual-update-btn");
+        const usernameInput = document.getElementById("username");
+        const passwordInput = document.getElementById("password");
+        const loginError = document.getElementById("login-error");
+        const loginErrorMessage = document.getElementById("login-error-message");
+        const lastUpdatedTime = document.getElementById("last-updated-time");
+        const dateSelect = document.getElementById("date-select");
+        const indicatorSelects = document.querySelectorAll(".indicator-select");
+        const togglePasswordBtn = document.getElementById("togglePassword");
+        const userWelcome = document.getElementById("user-welcome");
+        const serviceStatus = document.getElementById("service-status");
+        
+        // 页面切换相关
+        const monitorPage = document.getElementById("monitor-page");
+        const alarmHistoryPage = document.getElementById("alarm-history-page");
+        const cropSettingsPage = document.getElementById("crop-settings-page");
+        const systemSettingsPage = document.getElementById("system-settings-page");
+        const weatherForecastPage = document.getElementById("weather-forecast-page");
+        const viewAllAlarmsBtn = document.getElementById("view-all-alarms-btn");
+        const backToMonitorBtn = document.getElementById("back-to-monitor-btn");
+        const backToMonitorFromCropBtn = document.getElementById("back-to-monitor-from-crop-btn");
+        const goToCropSettingsBtn = document.getElementById("go-to-crop-settings-btn");
+        const backToMonitorFromSettingsBtn = document.getElementById("back-to-monitor-from-settings-btn");
+        const viewForecastBtn = document.getElementById("view-forecast-btn");
+        const backToMonitorFromForecastBtn = document.getElementById("back-to-monitor-from-forecast-btn");
+        
+        // 天气相关元素
+        const refreshWeatherBtn = document.getElementById("refresh-weather-btn");
+        const outdoorTemp = document.getElementById("outdoor-temp");
+        const outdoorHumidity = document.getElementById("outdoor-humidity");
+        const windSpeed = document.getElementById("wind-speed");
+        const pressure = document.getElementById("pressure");
+        const sunTimes = document.getElementById("sun-times");
+        const weatherIcon = document.getElementById("weather-icon");
+        const weatherDescription = document.getElementById("weather-description");
+        const weatherImpact = document.getElementById("weather-impact");
+        const weatherUpdateTime = document.getElementById("weather-update-time");
+        
+        // 作物相关元素
+        const plantingDateInput = document.getElementById("planting-date");
+        const growthCycleInput = document.getElementById("growth-cycle");
+        const saveCropSettingsBtn = document.getElementById("save-crop-settings");
+        const currentStage = document.getElementById("current-stage");
+        const daysSincePlanting = document.getElementById("days-since-planting");
+        const stageProgressBar = document.getElementById("stage-progress-bar");
+        const stageProgressText = document.getElementById("stage-progress-text");
+        const optimalConditions = document.getElementById("optimal-conditions");
+        const growthRecommendations = document.getElementById("growth-recommendations");
+        const recommendationUpdateTime = document.getElementById("recommendation-update-time");
+        
+        // 系统设置相关元素
+        const airTempMinInput = document.getElementById("air-temp-min");
+        const airTempMaxInput = document.getElementById("air-temp-max");
+        const airHumidityMinInput = document.getElementById("air-humidity-min");
+        const airHumidityMaxInput = document.getElementById("air-humidity-max");
+        const lightMaxInput = document.getElementById("light-max");
+        const co2MinInput = document.getElementById("co2-min");
+        const co2MaxInput = document.getElementById("co2-max");
+        const autoIrrigationToggle = document.getElementById("auto-irrigation-toggle");
+        const notificationsToggle = document.getElementById("notifications-toggle");
+        const updateFrequencySelect = document.getElementById("update-frequency");
+        const weatherUpdateFrequencySelect = document.getElementById("weather-update-frequency");
+        const saveSystemSettingsBtn = document.getElementById("save-system-settings");
+        const resetSystemSettingsBtn = document.getElementById("reset-system-settings");
+        const updateFrequencyDisplay = document.getElementById("update-frequency-display");
+        
+        // 异常历史页面元素
+        const alarmIndexFilter = document.getElementById("alarm-index-filter");
+        const alarmStartTime = document.getElementById("alarm-start-time");
+        const alarmEndTime = document.getElementById("alarm-end-time");
+        const searchAlarmsBtn = document.getElementById("search-alarms-btn");
+        const resetAlarmFiltersBtn = document.getElementById("reset-alarm-filters-btn");
+        const alarmHistoryTableBody = document.getElementById("alarm-history-table-body");
+        const alarmHistoryCount = document.getElementById("alarm-history-count");
+        const currentPage = document.getElementById("current-page");
+        const prevPageBtn = document.getElementById("prev-page-btn");
+        const nextPageBtn = document.getElementById("next-page-btn");
+        const exportAlarmsBtn = document.getElementById("export-alarms-btn");
+        const exportHistoryBtn = document.getElementById("export-history-btn");
+
+        // 初始化函数
+        function init() {
+            // 检查是否已登录
+            const token = localStorage.getItem('authToken');
+            const userData = localStorage.getItem('user');
+            
+            if (token && userData) {
+                try {
+                    currentUser = JSON.parse(userData);
+                    userWelcome.textContent = `Welcome, ${currentUser.name || currentUser.username}`;
+                    mainContent.classList.remove("hidden");
+                    checkApiHealth();
+                    checkApiHealth();
+                    loadDataAndInit();
+                } catch (e) {
+                    console.error('Error parsing user data:', e);
+                    // 如果解析失败，显示登录弹窗
+                    loginModal.show();
+                }
+            } else {
+                // 显示登录弹窗
+                loginModal.show();
+            }
+            
+            // 加载本地存储的设置
+            loadSettingsFromLocalStorage();
+            
+            // 设置事件监听器
+            setupEventListeners();
+            
+            // 请求通知权限
+            requestNotificationPermission();
+        }
+
+        // 加载本地存储的设置
+        function loadSettingsFromLocalStorage() {
+            const savedSystemSettings = localStorage.getItem('greenhouseSystemSettings');
+            const savedCropSettings = localStorage.getItem('greenhouseCropSettings');
+            
+            if (savedSystemSettings) {
+                systemSettings = JSON.parse(savedSystemSettings);
+                updateSystemSettingsUI();
+            }
+            
+            if (savedCropSettings) {
+                cropSettings = JSON.parse(savedCropSettings);
+                updateCropSettingsUI();
+            }
+        }
+
+        // 更新系统设置UI
+        function updateSystemSettingsUI() {
+            airTempMinInput.value = systemSettings.airTempMin;
+            airTempMaxInput.value = systemSettings.airTempMax;
+            airHumidityMinInput.value = systemSettings.airHumidityMin;
+            airHumidityMaxInput.value = systemSettings.airHumidityMax;
+            lightMaxInput.value = systemSettings.lightMax;
+            co2MinInput.value = systemSettings.co2Min;
+            co2MaxInput.value = systemSettings.co2Max;
+            
+            autoIrrigationToggle.checked = systemSettings.autoIrrigation;
+            notificationsToggle.checked = systemSettings.notifications;
+            updateFrequencySelect.value = systemSettings.updateFrequency;
+            weatherUpdateFrequencySelect.value = systemSettings.weatherUpdateFrequency;
+            
+            updateFrequencyDisplay.textContent = systemSettings.updateFrequency / 1000;
+        }
+
+        // 更新作物设置UI
+        function updateCropSettingsUI() {
+            plantingDateInput.value = cropSettings.plantingDate;
+            growthCycleInput.value = cropSettings.growthCycle;
+        }
+
+        function setServiceStatus(status, label) {
+            serviceStatus.classList.remove("online", "offline");
+            serviceStatus.classList.add(status);
+            serviceStatus.textContent = label;
+        }
+
+        async function checkApiHealth() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/health`, { cache: "no-store" });
+                const data = await response.json();
+                if (response.ok && data.success) {
+                    setServiceStatus("online", "API online");
+                    return true;
+                }
+                throw new Error(data.message || "Health check failed");
+            } catch (error) {
+                console.error("API health check failed:", error);
+                setServiceStatus("offline", "API offline");
+                return false;
+            }
+        }
+
+        // 设置事件监听器
+        function setupEventListeners() {
+            // 登录验证
+            loginForm.addEventListener('submit', handleLogin);
+            
+            // 密码显示/隐藏切换
+            togglePasswordBtn.addEventListener('click', function() {
+                const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+                passwordInput.setAttribute('type', type);
+                this.innerHTML = type === 'password' ? '<i class="fa fa-eye"></i>' : '<i class="fa fa-eye-slash"></i>';
+            });
+
+            // 退出登录
+            logoutBtn.addEventListener("click", handleLogout);
+
+            // 手动更新按钮事件
+            manualUpdateBtn.addEventListener("click", () => {
+                updateRealTimeData();
+            });
+
+            // 日期选择事件
+            dateSelect.addEventListener("change", () => {
+                updateHistoryChart();
+            });
+
+            // 指标选择事件
+            indicatorSelects.forEach(checkbox => {
+                checkbox.addEventListener("change", () => {
+                    updateHistoryChart();
+                });
+            });
+
+            // 页面切换事件
+            viewAllAlarmsBtn.addEventListener("click", () => {
+                switchToPage('alarm-history-page');
+                renderAlarmHistoryTable();
+            });
+
+            backToMonitorBtn.addEventListener("click", () => {
+                switchToPage('monitor-page');
+            });
+
+            backToMonitorFromCropBtn.addEventListener("click", () => {
+                switchToPage('monitor-page');
+            });
+
+            goToCropSettingsBtn.addEventListener("click", () => {
+                switchToPage('crop-settings-page');
+            });
+
+            backToMonitorFromSettingsBtn.addEventListener("click", () => {
+                switchToPage('monitor-page');
+            });
+
+            viewForecastBtn.addEventListener("click", () => {
+                switchToPage('weather-forecast-page');
+                loadWeatherForecast();
+            });
+
+            backToMonitorFromForecastBtn.addEventListener("click", () => {
+                switchToPage('monitor-page');
+            });
+
+            // 天气刷新按钮
+            refreshWeatherBtn.addEventListener("click", () => {
+                fetchWeatherData();
+            });
+
+            // 保存作物设置
+            saveCropSettingsBtn.addEventListener("click", () => {
+                saveCropSettings();
+            });
+
+            // 保存系统设置
+            saveSystemSettingsBtn?.addEventListener("click", () => {
+                saveSystemSettings();
+            });
+
+            // 重置系统设置
+            resetSystemSettingsBtn?.addEventListener("click", () => {
+                resetSystemSettings();
+            });
+
+            // 异常历史页面搜索和分页事件
+            searchAlarmsBtn.addEventListener("click", () => {
+                filterAlarms();
+                renderAlarmHistoryTable();
+            });
+
+            resetAlarmFiltersBtn.addEventListener("click", () => {
+                resetAlarmFilters();
+                renderAlarmHistoryTable();
+            });
+
+            prevPageBtn.addEventListener("click", () => {
+                if (currentAlarmPage > 1) {
+                    currentAlarmPage--;
+                    renderAlarmHistoryTable();
+                }
+            });
+
+            nextPageBtn.addEventListener("click", () => {
+                const totalPages = Math.ceil(filteredAlarms.length / ALARMS_PER_PAGE);
+                if (currentAlarmPage < totalPages) {
+                    currentAlarmPage++;
+                    renderAlarmHistoryTable();
+                }
+            });
+
+            // 导出按钮事件
+            exportAlarmsBtn.addEventListener("click", () => {
+                exportAlarmsToCSV(allAlarms.slice(0, 10), 'recent-alarms.csv');
+            });
+
+            exportHistoryBtn.addEventListener("click", () => {
+                exportAlarmsToCSV(filteredAlarms, 'alarm-history.csv');
+            });
+            
+            // 窗口大小改变时重新绘制南瓜
+            window.addEventListener('resize', drawPumpkinVisualization);
+        }
+
+        // 登录处理
+        async function handleLogin(e) {
+            e.preventDefault();
+            
+            const username = usernameInput.value.trim();
+            const password = passwordInput.value.trim();
+
+            // 禁用登录按钮，显示加载状态
+            loginBtn.disabled = true;
+            loginBtn.innerHTML = '<i class="fa fa-spinner fa-spin me-2"></i> Logging in...';
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ username, password })
+                });
+
+                const data = await response.json();
+
+                if (response.ok && data.success) {
+                    // 登录成功
+                    loginModal.hide();
+                    mainContent.classList.remove("hidden");
+                    loginError.classList.add("d-none");
+                    
+                    // 存储用户token和用户信息
+                    if (data.token) {
+                        localStorage.setItem('authToken', data.token);
+                    }
+                    if (data.user) {
+                        localStorage.setItem('user', JSON.stringify(data.user));
+                        currentUser = data.user;
+                        userWelcome.textContent = `Welcome, ${currentUser.name || currentUser.username}`;
+                    }
+                    
+                    // 初始化应用
+                    loadDataAndInit();
+                } else {
+                    // 登录失败
+                    loginErrorMessage.textContent = data.message || 'Invalid username or password (Default: admin/123456)';
+                    loginError.classList.remove("d-none");
+                }
+            } catch (error) {
+                console.error('Login error:', error);
+                setServiceStatus("offline", "API offline");
+                loginErrorMessage.textContent = 'Network error. Please check if the server is running.';
+                loginError.classList.remove("d-none");
+            } finally {
+                // 恢复登录按钮状态
+                loginBtn.disabled = false;
+                loginBtn.innerHTML = '<i class="fa fa-sign-in me-2"></i> Login';
+            }
+        }
+
+        // 退出登录处理
+        function handleLogout() {
+            // 清除本地存储的认证信息
+            localStorage.removeItem('authToken');
+            localStorage.removeItem('user');
+            
+            mainContent.classList.add("hidden");
+            loginModal.show();
+            usernameInput.value = "admin";
+            passwordInput.value = "123456";
+            loginError.classList.add("d-none");
+            
+            // 清除定时器
+            if (dataUpdateInterval) {
+                clearInterval(dataUpdateInterval);
+            }
+            if (weatherUpdateInterval) {
+                clearInterval(weatherUpdateInterval);
+            }
+        }
+
+        // 保存系统设置
+        function saveSystemSettings() {
+            // 更新系统设置对象
+            systemSettings.airTempMin = parseInt(airTempMinInput.value);
+            systemSettings.airTempMax = parseInt(airTempMaxInput.value);
+            systemSettings.airHumidityMin = parseInt(airHumidityMinInput.value);
+            systemSettings.airHumidityMax = parseInt(airHumidityMaxInput.value);
+            systemSettings.lightMax = parseInt(lightMaxInput.value);
+            systemSettings.co2Min = parseInt(co2MinInput.value);
+            systemSettings.co2Max = parseInt(co2MaxInput.value);
+            
+            systemSettings.autoIrrigation = autoIrrigationToggle.checked;
+            systemSettings.notifications = notificationsToggle.checked;
+            systemSettings.updateFrequency = parseInt(updateFrequencySelect.value);
+            systemSettings.weatherUpdateFrequency = parseInt(weatherUpdateFrequencySelect.value);
+            
+            // 保存到本地存储
+            localStorage.setItem('greenhouseSystemSettings', JSON.stringify(systemSettings));
+            
+            // 更新显示
+            updateFrequencyDisplay.textContent = systemSettings.updateFrequency / 1000;
+            
+            // 重新启动数据更新间隔
+            if (dataUpdateInterval) {
+                clearInterval(dataUpdateInterval);
+                dataUpdateInterval = setInterval(() => {
+                    updateRealTimeData();
+                }, systemSettings.updateFrequency);
+            }
+            
+            // 重新启动天气更新间隔
+            if (weatherUpdateInterval) {
+                clearInterval(weatherUpdateInterval);
+                weatherUpdateInterval = setInterval(() => {
+                    fetchWeatherData();
+                }, systemSettings.weatherUpdateFrequency);
+            }
+            
+            // 显示成功消息
+            alert("System settings saved successfully!");
+            
+            // 返回监控页面
+            switchToPage('monitor-page');
+        }
+
+        // 重置系统设置
+        function resetSystemSettings() {
+            if (confirm("Are you sure you want to reset all system settings to default values?")) {
+                // 重置为默认值
+                systemSettings = {
+                    airTempMin: 20,
+                    airTempMax: 35,
+                    airHumidityMin: 50,
+                    airHumidityMax: 85,
+                    lightMax: 8000,
+                    co2Min: 500,
+                    co2Max: 650,
+                    autoIrrigation: true,
+                    notifications: true,
+                    updateFrequency: 8000,
+                    weatherUpdateFrequency: 15 * 60 * 1000
+                };
+                
+                // 更新UI
+                updateSystemSettingsUI();
+                
+                // 保存到本地存储
+                localStorage.setItem('greenhouseSystemSettings', JSON.stringify(systemSettings));
+                
+                alert("System settings have been reset to defaults.");
+            }
+        }
+
+        // 保存作物设置
+        function saveCropSettings() {
+            cropSettings.plantingDate = plantingDateInput.value;
+            cropSettings.growthCycle = parseInt(growthCycleInput.value);
+            
+            // 保存到本地存储
+            localStorage.setItem('greenhouseCropSettings', JSON.stringify(cropSettings));
+            
+            // 重新计算生长阶段
+            calculateCropGrowthStage();
+            
+            // 更新生长建议
+            updateGrowthRecommendations();
+            
+            // 绘制南瓜可视化
+            drawPumpkinVisualization();
+            
+            // 显示成功消息
+            alert("Crop settings saved successfully!");
+            
+            // 返回监控页面
+            switchToPage('monitor-page');
+        }
+
+        // 请求通知权限
+        function requestNotificationPermission() {
+            if ("Notification" in window && systemSettings.notifications) {
+                if (Notification.permission === "default") {
+                    Notification.requestPermission();
+                }
+            }
+        }
+
+        // 发送通知
+        function sendNotification(title, message) {
+            if ("Notification" in window && Notification.permission === "granted" && systemSettings.notifications) {
+                new Notification(title, {
+                    body: message,
+                    icon: "https://cdn.pixabay.com/photo/2016/10/30/20/52/pumpkin-1784267_1280.jpg"
+                });
+            }
+        }
+
+        // 导出异常数据为CSV
+        function exportAlarmsToCSV(alarms, filename) {
+            if (alarms.length === 0) {
+                alert("No alarm data to export.");
+                return;
+            }
+            
+            // 创建CSV内容
+            let csvContent = "Time,Parameter,Value,Status,Solution\n";
+            
+            alarms.forEach(alarm => {
+                const row = [
+                    `"${alarm.timestamp}"`,
+                    `"${alarm.index}"`,
+                    alarm.value,
+                    `"${alarm.status}"`,
+                    `"${alarm.solution}"`
+                ];
+                csvContent += row.join(",") + "\n";
+            });
+            
+            // 创建下载链接
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", filename);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            alert(`Exported ${alarms.length} alarm records to ${filename}`);
+        }
+
+        // 加载天气预报
+        async function loadWeatherForecast() {
+            try {
+                // 使用open-meteo.com API获取24小时预报
+                const url = `https://api.open-meteo.com/v1/forecast?latitude=28.9594&longitude=118.8686&hourly=temperature_2m,relative_humidity_2m,weather_code&timezone=Asia%2FShanghai&forecast_days=2`;
+                
+                const response = await fetch(url);
+                if (!response.ok) throw new Error('Failed to fetch forecast');
+                
+                const data = await response.json();
+                processForecastData(data);
+                
+            } catch (error) {
+                console.error('Error loading forecast:', error);
+                // 使用模拟数据
+                generateMockForecast();
+            }
+        }
+
+        // 处理天气预报数据
+        function processForecastData(apiData) {
+            forecastData = [];
+            
+            // 获取当前时间
+            const now = new Date();
+            const currentHour = now.getHours();
+            
+            // 处理未来24小时的数据
+            for (let i = 0; i < 24; i++) {
+                const hourIndex = currentHour + i;
+                if (hourIndex >= apiData.hourly.time.length) break;
+                
+                const forecastTime = new Date(apiData.hourly.time[hourIndex]);
+                const temperature = apiData.hourly.temperature_2m[hourIndex];
+                const humidity = apiData.hourly.relative_humidity_2m[hourIndex];
+                const weatherCode = apiData.hourly.weather_code[hourIndex];
+                
+                forecastData.push({
+                    time: forecastTime,
+                    hour: forecastTime.getHours(),
+                    temperature: temperature,
+                    humidity: humidity,
+                    description: getWeatherDescription(weatherCode),
+                    icon: getWeatherIconFromCode(weatherCode)
+                });
+            }
+            
+            // 更新天气预报UI
+            updateForecastUI();
+        }
+
+        // 生成模拟天气预报
+        function generateMockForecast() {
+            forecastData = [];
+            const now = new Date();
+            
+            for (let i = 0; i < 24; i++) {
+                const forecastTime = new Date(now.getTime() + i * 60 * 60 * 1000);
+                const hour = forecastTime.getHours();
+                
+                // 模拟温度变化（白天高，夜晚低）
+                const baseTemp = 25;
+                const tempVariation = Math.sin((hour - 6) * Math.PI / 12) * 8;
+                const temperature = baseTemp + tempVariation;
+                
+                // 模拟湿度变化
+                const humidity = 60 + Math.sin((hour - 2) * Math.PI / 12) * 15;
+                
+                // 模拟天气条件
+                let weatherCode = 0; // 默认晴天
+                if (hour >= 20 || hour <= 6) {
+                    weatherCode = 0; // 夜晚晴朗
+                } else if (hour >= 14 && hour <= 16) {
+                    weatherCode = 2; // 下午部分多云
+                }
+                
+                forecastData.push({
+                    time: forecastTime,
+                    hour: hour,
+                    temperature: temperature,
+                    humidity: humidity,
+                    description: getWeatherDescription(weatherCode),
+                    icon: getWeatherIconFromCode(weatherCode)
+                });
+            }
+            
+            updateForecastUI();
+        }
+
+        // 更新天气预报UI
+        function updateForecastUI() {
+            const forecastContainer = document.querySelector('#weather-forecast-page .grid');
+            forecastContainer.innerHTML = '';
+            
+            forecastData.forEach((forecast, index) => {
+                const forecastItem = document.createElement('div');
+                forecastItem.className = 'bg-white border border-gray-200 rounded-lg p-3 text-center forecast-item';
+                
+                const timeStr = forecast.hour === 0 ? '12 AM' : 
+                               forecast.hour === 12 ? '12 PM' : 
+                               forecast.hour > 12 ? `${forecast.hour - 12} PM` : `${forecast.hour} AM`;
+                
+                forecastItem.innerHTML = `
+                    <div class="font-medium text-gray-700 mb-2">${timeStr}</div>
+                    <div class="text-3xl mb-2 text-blue-500">
+                        <i class="fa ${forecast.icon}"></i>
+                    </div>
+                    <div class="text-xl font-bold mb-1">${forecast.temperature.toFixed(1)}°C</div>
+                    <div class="text-sm text-gray-600 mb-1">${forecast.humidity.toFixed(0)}% RH</div>
+                    <div class="text-xs text-gray-500">${forecast.description}</div>
+                `;
+                
+                forecastContainer.appendChild(forecastItem);
+            });
+            
+            // 更新温度趋势图
+            updateForecastChart();
+        }
+
+        // 更新天气预报图表
+        function updateForecastChart() {
+            if (!forecastChart) {
+                const ctx = document.getElementById("forecast-chart").getContext("2d");
+                forecastChart = new Chart(ctx, {
+                    type: "line",
+                    data: {
+                        labels: forecastData.map(f => {
+                            return f.hour === 0 ? '12 AM' : 
+                                   f.hour === 12 ? '12 PM' : 
+                                   f.hour > 12 ? `${f.hour - 12} PM` : `${f.hour} AM`;
+                        }),
+                        datasets: [{
+                            label: "Temperature (°C)",
+                            data: forecastData.map(f => f.temperature),
+                            borderColor: "#ef4444",
+                            backgroundColor: "rgba(239, 68, 68, 0.1)",
+                            tension: 0.4,
+                            fill: true
+                        }, {
+                            label: "Humidity (%)",
+                            data: forecastData.map(f => f.humidity),
+                            borderColor: "#3b82f6",
+                            backgroundColor: "rgba(59, 130, 246, 0.1)",
+                            tension: 0.4,
+                            fill: true,
+                            yAxisID: "y1"
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                type: "linear",
+                                position: "left",
+                                title: {
+                                    display: true,
+                                    text: "Temperature (°C)"
+                                },
+                                grid: {
+                                    color: "rgba(239, 68, 68, 0.1)"
+                                }
+                            },
+                            y1: {
+                                type: "linear",
+                                position: "right",
+                                title: {
+                                    display: true,
+                                    text: "Humidity (%)"
+                                },
+                                grid: {
+                                    drawOnChartArea: false
+                                }
+                            }
+                        }
+                    }
+                });
+            } else {
+                forecastChart.data.labels = forecastData.map(f => {
+                    return f.hour === 0 ? '12 AM' : 
+                           f.hour === 12 ? '12 PM' : 
+                           f.hour > 12 ? `${f.hour - 12} PM` : `${f.hour} AM`;
+                });
+                forecastChart.data.datasets[0].data = forecastData.map(f => f.temperature);
+                forecastChart.data.datasets[1].data = forecastData.map(f => f.humidity);
+                forecastChart.update();
+            }
+        }
+
+        // 页面切换函数
+        function switchToPage(pageId) {
+            // 隐藏所有页面
+            document.querySelectorAll('.page-container').forEach(page => {
+                page.classList.remove('page-active');
+            });
+            
+            // 显示目标页面
+            document.getElementById(pageId).classList.add('page-active');
+        }
+
+        // 加载数据并初始化页面
+        async function loadDataAndInit() {
+            try {
+                // 从data.json加载数据
+                const response = await fetch('data.json');
+                if (!response.ok) {
+                    throw new Error('Failed to load data');
+                }
+                sensorData = await response.json();
+                
+                // 初始化监控页面
+                initMonitorPage();
+            } catch (error) {
+                console.error('Error loading data:', error);
+                // 使用模拟数据作为备用方案
+                sensorData = generateSampleData();
+                console.log('Using fallback data');
+                initMonitorPage();
+            }
+        }
+
+        // 生成示例数据
+        function generateSampleData() {
+            const data = [];
+            let currentTime = new Date('2025-08-07 18:20:26');
+            const endTime = new Date('2025-11-05 18:17:06');
+            
+            while (currentTime <= endTime) {
+                const hour = currentTime.getHours();
+                const isDaytime = hour >= 6 && hour <= 18;
+                
+                data.push({
+                    timestamps: currentTime.toISOString().replace('T', ' ').substring(0, 19),
+                    airTemperature: (14 + Math.random() * 31).toFixed(1),
+                    airHumidity: (30 + Math.random() * 70).toFixed(1),
+                    lightIntensity: isDaytime ? (Math.random() * 9500).toFixed(0) : "0",
+                    co2: (400 + Math.random() * 300).toFixed(0),
+                    soilTemperature: (15 + Math.random() * 35).toFixed(1)
+                });
+                
+                currentTime = new Date(currentTime.getTime() + 100000);
+            }
+            
+            return data;
+        }
+
+        // 初始化监控页面数据
+        function initMonitorPage() {
+            // 填充日期选择器
+            populateDateSelector();
+            
+            // 初始化实时图表
+            initRealTimeChart();
+            
+            // 初始化历史图表
+            initHistoryChart();
+            
+            // 获取天气数据
+            fetchWeatherData();
+            
+            // 启动天气自动更新
+            startWeatherUpdates();
+            
+            // 计算作物生长阶段
+            calculateCropGrowthStage();
+            
+            // 填充实时数据
+            updateRealTimeData();
+            
+            // 填充警报表格
+            renderAlarmTable();
+            
+            // 启动实时数据更新
+            startDataUpdates();
+            
+            // 设置异常历史页面时间筛选器的默认值
+            setupAlarmHistoryFilters();
+            
+            // 更新生长建议
+            updateGrowthRecommendations();
+            
+            // 绘制南瓜可视化
+            drawPumpkinVisualization();
+        }
+
+        // 获取天气数据
+        async function fetchWeatherData() {
+            try {
+                const url = `https://api.open-meteo.com/v1/forecast?latitude=28.9594&longitude=118.8686&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&hourly=temperature_2m,relative_humidity_2m,wind_speed_10m&timezone=Asia%2FShanghai`;
+                
+                const response = await fetch(url);
+                if (!response.ok) {
+                    throw new Error(`Failed to fetch weather data: ${response.status} ${response.statusText}`);
+                }
+                const data = await response.json();
+                
+                processWeatherData(data);
+                
+            } catch (error) {
+                console.error('Error fetching weather data:', error);
+                updateWeatherWithMockData();
+                weatherUpdateTime.textContent = `Error: ${error.message}. Using mock data.`;
+                weatherUpdateTime.style.color = "#ef4444";
+            }
+        }
+
+        // 处理天气数据
+        function processWeatherData(apiData) {
+            const updateTime = new Date();
+            
+            weatherData.updateTime = formatDateTime(updateTime);
+            
+            if (apiData.current) {
+                weatherData.temp = apiData.current.temperature_2m.toFixed(1);
+                weatherData.humidity = apiData.current.relative_humidity_2m.toFixed(0);
+                weatherData.windSpeed = apiData.current.wind_speed_10m.toFixed(1);
+                
+                const weatherCode = apiData.current.weather_code;
+                weatherData.description = getWeatherDescription(weatherCode);
+                weatherData.icon = getWeatherIconFromCode(weatherCode);
+            }
+            
+            weatherData.pressure = (1010 + Math.random() * 10).toFixed(0);
+            
+            const sunriseSunset = calculateSunriseSunset();
+            weatherData.sunrise = sunriseSunset.sunrise;
+            weatherData.sunset = sunriseSunset.sunset;
+            
+            updateWeatherUI();
+        }
+
+        // 计算日出日落时间
+        function calculateSunriseSunset() {
+            const now = new Date();
+            const month = now.getMonth() + 1;
+            
+            let sunrise, sunset;
+            
+            if (month >= 3 && month <= 5) {
+                sunrise = "06:15";
+                sunset = "18:30";
+            } else if (month >= 6 && month <= 8) {
+                sunrise = "05:30";
+                sunset = "19:15";
+            } else if (month >= 9 && month <= 11) {
+                sunrise = "06:30";
+                sunset = "18:00";
+            } else {
+                sunrise = "07:00";
+                sunset = "17:30";
+            }
+            
+            return { sunrise, sunset };
+        }
+
+        // 根据open-meteo天气代码获取描述
+        function getWeatherDescription(code) {
+            const descriptions = {
+                0: "Clear sky",
+                1: "Mainly clear",
+                2: "Partly cloudy",
+                3: "Overcast",
+                45: "Foggy",
+                48: "Foggy",
+                51: "Light drizzle",
+                53: "Moderate drizzle",
+                55: "Dense drizzle",
+                56: "Light freezing drizzle",
+                57: "Dense freezing drizzle",
+                61: "Slight rain",
+                63: "Moderate rain",
+                65: "Heavy rain",
+                66: "Light freezing rain",
+                67: "Heavy freezing rain",
+                71: "Slight snow",
+                73: "Moderate snow",
+                75: "Heavy snow",
+                77: "Snow grains",
+                80: "Slight rain showers",
+                81: "Moderate rain showers",
+                82: "Violent rain showers",
+                85: "Slight snow showers",
+                86: "Heavy snow showers",
+                95: "Thunderstorm",
+                96: "Thunderstorm with slight hail",
+                99: "Thunderstorm with heavy hail"
+            };
+            return descriptions[code] || "Clear sky";
+        }
+
+        // 根据open-meteo天气代码获取图标
+        function getWeatherIconFromCode(code) {
+            if (code === 0 || code === 1) {
+                return "fa-sun-o";
+            } else if (code === 2 || code === 3) {
+                return "fa-cloud";
+            } else if (code >= 45 && code <= 48) {
+                return "fa-smog";
+            } else if (code >= 51 && code <= 67) {
+                return "fa-tint";
+            } else if (code >= 71 && code <= 77) {
+                return "fa-snowflake-o";
+            } else if (code >= 95 && code <= 99) {
+                return "fa-bolt";
+            } else if (code >= 80 && code <= 86) {
+                return "fa-cloud-rain";
+            } else {
+                return "fa-question-circle";
+            }
+        }
+
+        // 使用模拟天气数据
+        function updateWeatherWithMockData() {
+            const updateTime = new Date();
+            
+            weatherData.updateTime = formatDateTime(updateTime);
+            
+            const month = updateTime.getMonth() + 1;
+            
+            let mockConditions;
+            
+            if (month >= 3 && month <= 5) {
+                mockConditions = [
+                    { temp: 18, humidity: 70, description: "Spring breeze", windSpeed: 2.5, pressure: 1015, icon: "fa-sun-o" },
+                    { temp: 16, humidity: 75, description: "Light rain", windSpeed: 3.0, pressure: 1013, icon: "fa-tint" },
+                    { temp: 20, humidity: 65, description: "Partly cloudy", windSpeed: 2.8, pressure: 1012, icon: "fa-cloud" }
+                ];
+            } else if (month >= 6 && month <= 8) {
+                mockConditions = [
+                    { temp: 28, humidity: 65, description: "Sunny", windSpeed: 2.0, pressure: 1010, icon: "fa-sun-o" },
+                    { temp: 26, humidity: 75, description: "Hot and humid", windSpeed: 1.5, pressure: 1008, icon: "fa-thermometer-full" },
+                    { temp: 24, humidity: 80, description: "Summer rain", windSpeed: 3.5, pressure: 1012, icon: "fa-tint" }
+                ];
+            } else if (month >= 9 && month <= 11) {
+                mockConditions = [
+                    { temp: 22, humidity: 65, description: "Clear sky", windSpeed: 2.5, pressure: 1015, icon: "fa-sun-o" },
+                    { temp: 20, humidity: 70, description: "Partly cloudy", windSpeed: 3.0, pressure: 1013, icon: "fa-cloud" },
+                    { temp: 18, humidity: 75, description: "Autumn drizzle", windSpeed: 2.8, pressure: 1012, icon: "fa-tint" }
+                ];
+            } else {
+                mockConditions = [
+                    { temp: 10, humidity: 60, description: "Cold and clear", windSpeed: 3.5, pressure: 1020, icon: "fa-sun-o" },
+                    { temp: 8, humidity: 65, description: "Cloudy", windSpeed: 3.0, pressure: 1018, icon: "fa-cloud" },
+                    { temp: 6, humidity: 70, description: "Chilly", windSpeed: 4.0, pressure: 1022, icon: "fa-thermometer-empty" }
+                ];
+            }
+            
+            const mockCondition = mockConditions[Math.floor(Math.random() * mockConditions.length)];
+            const sunriseSunset = calculateSunriseSunset();
+            
+            Object.assign(weatherData, mockCondition);
+            weatherData.sunrise = sunriseSunset.sunrise;
+            weatherData.sunset = sunriseSunset.sunset;
+            
+            updateWeatherUI();
+        }
+
+        // 格式化日期时间
+        function formatDateTime(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            const hours = String(date.getHours()).padStart(2, '0');
+            const minutes = String(date.getMinutes()).padStart(2, '0');
+            const seconds = String(date.getSeconds()).padStart(2, '0');
+            return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+        }
+
+        // 更新天气UI
+        function updateWeatherUI() {
+            outdoorTemp.textContent = `${weatherData.temp}°C`;
+            outdoorHumidity.textContent = `${weatherData.humidity}%`;
+            windSpeed.textContent = `${weatherData.windSpeed} m/s`;
+            pressure.textContent = `${weatherData.pressure} hPa`;
+            sunTimes.textContent = `${weatherData.sunrise} / ${weatherData.sunset}`;
+            weatherDescription.textContent = weatherData.description;
+            
+            weatherIcon.innerHTML = `<i class="fa ${weatherData.icon}"></i>`;
+            
+            weatherUpdateTime.textContent = `Updated: ${weatherData.updateTime}`;
+            weatherUpdateTime.style.color = "";
+            
+            updateWeatherImpact();
+        }
+
+        // 更新天气对温室的影响
+        function updateWeatherImpact() {
+            const temp = parseFloat(weatherData.temp);
+            let impact = "";
+            
+            if (temp < 10) {
+                impact = "Cold weather outside. Consider increasing greenhouse heating to maintain optimal temperature.";
+            } else if (temp > 30) {
+                impact = "Hot weather outside. Ensure proper ventilation and consider activating shading system.";
+            } else if (weatherData.description.includes("rain") || weatherData.description.includes("drizzle")) {
+                impact = "Rainy weather. Humidity may be high. Consider reducing irrigation and increasing ventilation.";
+            } else if (weatherData.description.includes("cloud") || weatherData.description.includes("overcast")) {
+                impact = "Cloudy weather. Natural light may be reduced. Consider supplemental lighting if needed.";
+            } else if (weatherData.description.includes("snow") || weatherData.description.includes("freezing")) {
+                impact = "Cold weather with precipitation. Ensure greenhouse heating is adequate and check for insulation issues.";
+            } else if (weatherData.description.includes("thunderstorm") || weatherData.description.includes("hail")) {
+                impact = "Severe weather conditions. Check greenhouse structural integrity and ensure emergency systems are ready.";
+            } else if (weatherData.description.includes("fog")) {
+                impact = "Foggy conditions. Humidity is high and light is diffused. Consider additional lighting and ventilation.";
+            } else {
+                impact = "Favorable weather conditions. Greenhouse environment should be stable.";
+            }
+            
+            weatherImpact.textContent = impact;
+        }
+
+        // 计算作物生长阶段
+        function calculateCropGrowthStage() {
+            const plantingDate = new Date(cropSettings.plantingDate);
+            const today = new Date();
+            
+            const timeDiff = today.getTime() - plantingDate.getTime();
+            const daysDiff = Math.floor(timeDiff / (1000 * 3600 * 24));
+            cropSettings.daysSincePlanting = daysDiff > 0 ? daysDiff : 0;
+            
+            daysSincePlanting.textContent = cropSettings.daysSincePlanting;
+            
+            let cumulativeDays = 0;
+            let currentStageIndex = 0;
+            let stageDaysElapsed = 0;
+            
+            for (let i = 0; i < PUMPKIN_GROWTH_STAGES.length; i++) {
+                cumulativeDays += PUMPKIN_GROWTH_STAGES[i].duration;
+                if (cropSettings.daysSincePlanting <= cumulativeDays) {
+                    currentStageIndex = i;
+                    stageDaysElapsed = cropSettings.daysSincePlanting - (cumulativeDays - PUMPKIN_GROWTH_STAGES[i].duration);
+                    break;
+                }
+            }
+            
+            if (cropSettings.daysSincePlanting > cropSettings.growthCycle) {
+                currentStageIndex = PUMPKIN_GROWTH_STAGES.length - 1;
+                stageDaysElapsed = PUMPKIN_GROWTH_STAGES[currentStageIndex].duration;
+            }
+            
+            const currentStageData = PUMPKIN_GROWTH_STAGES[currentStageIndex];
+            cropSettings.currentStage = currentStageData.name;
+            cropSettings.stageProgress = (stageDaysElapsed / currentStageData.duration) * 100;
+            
+            updateCropGrowthUI(currentStageIndex, currentStageData);
+        }
+
+        // 更新作物生长UI
+        function updateCropGrowthUI(stageIndex, stageData) {
+            const stageClasses = {
+                "Germination": "stage-germination",
+                "Seedling": "stage-seedling",
+                "Vegetative": "stage-vegetative",
+                "Flowering": "stage-flowering",
+                "Fruiting": "stage-fruiting",
+                "Maturation": "stage-maturation"
+            };
+            
+            currentStage.textContent = stageData.name;
+            currentStage.className = `crop-stage-badge ${stageClasses[stageData.name]}`;
+            
+            stageProgressBar.style.width = `${cropSettings.stageProgress}%`;
+            stageProgressText.textContent = `${cropSettings.stageProgress.toFixed(0)}% through ${stageData.name} stage`;
+            
+            optimalConditions.innerHTML = `
+                <div class="mb-1"><span class="font-semibold">Temperature:</span> ${stageData.tempMin}-${stageData.tempMax}°C</div>
+                <div class="mb-1"><span class="font-semibold">Light:</span> ${stageData.lightHours} hours daily</div>
+                <div><span class="font-semibold">Humidity:</span> ${stageData.humidityMin}-${stageData.humidityMax}%</div>
+            `;
+            
+            // 绘制南瓜可视化
+            drawPumpkinVisualization();
+        }
+
+        // 绘制南瓜生长可视化
+        function drawPumpkinVisualization() {
+            const canvas = document.getElementById("pumpkin-canvas");
+            if (!canvas) return;
+            
+            const ctx = canvas.getContext("2d");
+            const width = canvas.width = canvas.offsetWidth;
+            const height = canvas.height = canvas.offsetHeight;
+            
+            // 清除画布
+            ctx.clearRect(0, 0, width, height);
+            
+            // 绘制背景
+            ctx.fillStyle = "#f7fafc";
+            ctx.fillRect(0, 0, width, height);
+            
+            // 获取当前生长阶段
+            const stageName = cropSettings.currentStage;
+            const progress = cropSettings.stageProgress / 100;
+            
+            // 根据生长阶段设置颜色
+            let pumpkinColor, leafColor, flowerColor, vineColor;
+            
+            switch(stageName) {
+                case "Germination":
+                    pumpkinColor = "#d97706"; // 橙色
+                    leafColor = "#10b981";    // 绿色
+                    flowerColor = "#fbbf24";  // 黄色
+                    vineColor = "#059669";    // 深绿色
+                    break;
+                case "Seedling":
+                    pumpkinColor = "#f59e0b";
+                    leafColor = "#34d399";
+                    flowerColor = "#fbbf24";
+                    vineColor = "#10b981";
+                    break;
+                case "Vegetative":
+                    pumpkinColor = "#f97316";
+                    leafColor = "#22c55e";
+                    flowerColor = "#fbbf24";
+                    vineColor = "#16a34a";
+                    break;
+                case "Flowering":
+                    pumpkinColor = "#ea580c";
+                    leafColor = "#4ade80";
+                    flowerColor = "#eab308";
+                    vineColor = "#22c55e";
+                    break;
+                case "Fruiting":
+                    pumpkinColor = "#dc2626";
+                    leafColor = "#4ade80";
+                    flowerColor = "#eab308";
+                    vineColor = "#16a34a";
+                    break;
+                case "Maturation":
+                    pumpkinColor = "#991b1b";
+                    leafColor = "#4ade80";
+                    flowerColor = "#fbbf24";
+                    vineColor = "#15803d";
+                    break;
+                default:
+                    pumpkinColor = "#d97706";
+                    leafColor = "#10b981";
+                    flowerColor = "#fbbf24";
+                    vineColor = "#059669";
+            }
+            
+            // 绘制藤蔓
+            ctx.beginPath();
+            ctx.moveTo(width * 0.2, height * 0.8);
+            ctx.bezierCurveTo(
+                width * 0.3, height * 0.6,
+                width * 0.7, height * 0.6,
+                width * 0.8, height * 0.8
+            );
+            ctx.strokeStyle = vineColor;
+            ctx.lineWidth = 4;
+            ctx.stroke();
+            
+            // 绘制叶子（基于生长阶段调整数量）
+            let leafCount = 3 + Math.floor(progress * 7); // 3到10片叶子
+            
+            for (let i = 0; i < leafCount; i++) {
+                const x = width * (0.2 + (i / (leafCount - 1)) * 0.6);
+                const y = height * (0.7 + Math.sin(i * 0.8) * 0.1);
+                
+                // 绘制叶子
+                drawLeaf(ctx, x, y, leafColor, Math.PI / 4 + i * 0.3);
+            }
+            
+            // 绘制南瓜（基于生长阶段调整大小）
+            const pumpkinSize = Math.min(width, height) * (0.2 + progress * 0.3);
+            const pumpkinX = width / 2;
+            const pumpkinY = height * (0.5 - progress * 0.1);
+            
+            // 绘制南瓜主体
+            drawPumpkin(ctx, pumpkinX, pumpkinY, pumpkinSize, pumpkinColor, progress);
+            
+            // 如果处于开花或结果阶段，绘制花朵
+            if (stageName === "Flowering" || stageName === "Fruiting") {
+                const flowerCount = 2 + Math.floor(progress * 3); // 2到5朵花
+                
+                for (let i = 0; i < flowerCount; i++) {
+                    const angle = (i / flowerCount) * Math.PI * 2;
+                    const radius = pumpkinSize * 0.8;
+                    const x = pumpkinX + Math.cos(angle) * radius;
+                    const y = pumpkinY + Math.sin(angle) * radius - pumpkinSize * 0.3;
+                    
+                    drawFlower(ctx, x, y, flowerColor, pumpkinSize * 0.15);
+                }
+            }
+            
+            // 绘制生长阶段文本
+            ctx.fillStyle = "#374151";
+            ctx.font = "bold 14px Arial";
+            ctx.textAlign = "center";
+            ctx.fillText(`${stageName} Stage - ${(progress * 100).toFixed(0)}%`, width / 2, height - 10);
+        }
+
+        // 绘制南瓜函数
+        function drawPumpkin(ctx, x, y, size, color, fullness) {
+            ctx.save();
+            
+            // 南瓜主体
+            ctx.beginPath();
+            
+            // 使用贝塞尔曲线绘制南瓜形状
+            const segments = 8;
+            const segmentAngle = (Math.PI * 2) / segments;
+            
+            for (let i = 0; i < segments; i++) {
+                const angle = i * segmentAngle;
+                const nextAngle = (i + 1) * segmentAngle;
+                
+                const startX = x + Math.cos(angle) * size * 0.7;
+                const startY = y + Math.sin(angle) * size * 0.5 * fullness;
+                
+                const endX = x + Math.cos(nextAngle) * size * 0.7;
+                const endY = y + Math.sin(nextAngle) * size * 0.5 * fullness;
+                
+                const cp1X = x + Math.cos(angle + segmentAngle / 2) * size * 0.9;
+                const cp1Y = y + Math.sin(angle + segmentAngle / 2) * size * 0.6 * fullness;
+                
+                const cp2X = cp1X;
+                const cp2Y = cp1Y;
+                
+                if (i === 0) {
+                    ctx.moveTo(startX, startY);
+                }
+                
+                ctx.bezierCurveTo(cp1X, cp1Y, cp2X, cp2Y, endX, endY);
+            }
+            
+            ctx.closePath();
+            
+            // 填充南瓜颜色
+            const gradient = ctx.createRadialGradient(x, y, 0, x, y, size);
+            gradient.addColorStop(0, lightenColor(color, 40));
+            gradient.addColorStop(1, darkenColor(color, 20));
+            
+            ctx.fillStyle = gradient;
+            ctx.fill();
+            
+            // 南瓜轮廓
+            ctx.strokeStyle = darkenColor(color, 40);
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            
+            // 南瓜纹理线条
+            ctx.beginPath();
+            for (let i = 0; i < 8; i++) {
+                const angle = i * segmentAngle;
+                const x1 = x + Math.cos(angle) * size * 0.3;
+                const y1 = y + Math.sin(angle) * size * 0.2 * fullness;
+                const x2 = x + Math.cos(angle) * size * 0.8;
+                const y2 = y + Math.sin(angle) * size * 0.6 * fullness;
+                
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+            }
+            ctx.strokeStyle = darkenColor(color, 30);
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+            
+            // 南瓜茎
+            ctx.beginPath();
+            ctx.moveTo(x, y - size * 0.5 * fullness);
+            ctx.lineTo(x + size * 0.1, y - size * 0.7 * fullness);
+            ctx.lineTo(x - size * 0.1, y - size * 0.7 * fullness);
+            ctx.closePath();
+            ctx.fillStyle = "#78350f";
+            ctx.fill();
+            
+            ctx.restore();
+        }
+
+        // 绘制叶子函数
+        function drawLeaf(ctx, x, y, color, angle) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(angle);
+            
+            // 叶子主体
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.bezierCurveTo(15, -5, 25, -15, 20, -30);
+            ctx.bezierCurveTo(15, -25, 5, -20, 0, -10);
+            ctx.bezierCurveTo(-5, -20, -15, -25, -20, -30);
+            ctx.bezierCurveTo(-25, -15, -15, -5, 0, 0);
+            ctx.closePath();
+            
+            // 叶子填充
+            const gradient = ctx.createLinearGradient(0, -30, 0, 0);
+            gradient.addColorStop(0, lightenColor(color, 20));
+            gradient.addColorStop(1, color);
+            
+            ctx.fillStyle = gradient;
+            ctx.fill();
+            
+            // 叶子轮廓
+            ctx.strokeStyle = darkenColor(color, 30);
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            
+            // 叶脉
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(0, -25);
+            ctx.moveTo(0, -10);
+            ctx.lineTo(10, -15);
+            ctx.moveTo(0, -10);
+            ctx.lineTo(-10, -15);
+            ctx.moveTo(0, -20);
+            ctx.lineTo(8, -25);
+            ctx.moveTo(0, -20);
+            ctx.lineTo(-8, -25);
+            
+            ctx.strokeStyle = darkenColor(color, 40);
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            
+            ctx.restore();
+        }
+
+        // 绘制花朵函数
+        function drawFlower(ctx, x, y, color, size) {
+            ctx.save();
+            ctx.translate(x, y);
+            
+            // 花瓣
+            const petalCount = 5;
+            for (let i = 0; i < petalCount; i++) {
+                const angle = (i / petalCount) * Math.PI * 2;
+                ctx.save();
+                ctx.rotate(angle);
+                
+                // 单个花瓣
+                ctx.beginPath();
+                ctx.ellipse(size * 0.8, 0, size, size * 0.5, 0, 0, Math.PI * 2);
+                
+                // 花瓣渐变
+                const gradient = ctx.createRadialGradient(size * 0.8, 0, 0, size * 0.8, 0, size);
+                gradient.addColorStop(0, lightenColor(color, 40));
+                gradient.addColorStop(1, color);
+                
+                ctx.fillStyle = gradient;
+                ctx.fill();
+                
+                ctx.restore();
+            }
+            
+            // 花心
+            ctx.beginPath();
+            ctx.arc(0, 0, size * 0.4, 0, Math.PI * 2);
+            ctx.fillStyle = "#fbbf24";
+            ctx.fill();
+            
+            // 花心细节
+            ctx.beginPath();
+            ctx.arc(0, 0, size * 0.3, 0, Math.PI * 2);
+            ctx.fillStyle = "#d97706";
+            ctx.fill();
+            
+            ctx.restore();
+        }
+
+        // 工具函数：调整颜色亮度
+        function lightenColor(color, percent) {
+            const num = parseInt(color.replace("#", ""), 16);
+            const amt = Math.round(2.55 * percent);
+            const R = (num >> 16) + amt;
+            const G = (num >> 8 & 0x00FF) + amt;
+            const B = (num & 0x0000FF) + amt;
+            
+            return "#" + (
+                0x1000000 + 
+                (R < 255 ? R < 1 ? 0 : R : 255) * 0x10000 + 
+                (G < 255 ? G < 1 ? 0 : G : 255) * 0x100 + 
+                (B < 255 ? B < 1 ? 0 : B : 255)
+            ).toString(16).slice(1);
+        }
+
+        function darkenColor(color, percent) {
+            const num = parseInt(color.replace("#", ""), 16);
+            const amt = Math.round(2.55 * percent);
+            const R = (num >> 16) - amt;
+            const G = (num >> 8 & 0x00FF) - amt;
+            const B = (num & 0x0000FF) - amt;
+            
+            return "#" + (
+                0x1000000 + 
+                (R > 0 ? R : 0) * 0x10000 + 
+                (G > 0 ? G : 0) * 0x100 + 
+                (B > 0 ? B : 0)
+            ).toString(16).slice(1);
+        }
+
+        // 更新生长建议
+        function updateGrowthRecommendations() {
+            const currentDate = new Date();
+            const timeString = `${currentDate.getHours().toString().padStart(2, '0')}:${currentDate.getMinutes().toString().padStart(2, '0')}`;
+            recommendationUpdateTime.textContent = timeString;
+            
+            let recommendations = [];
+            const stageData = PUMPKIN_GROWTH_STAGES.find(stage => stage.name === cropSettings.currentStage);
+            
+            if (!stageData) return;
+            
+            const currentData = sensorData[currentDataIndex] || {};
+            const airTemp = parseFloat(currentData.airTemperature) || 25;
+            const light = parseFloat(currentData.lightIntensity) || 5000;
+            const humidity = parseFloat(currentData.airHumidity) || 60;
+            
+            // 温度建议
+            if (airTemp < stageData.tempMin) {
+                recommendations.push({
+                    title: "Temperature Adjustment",
+                    message: `Increase temperature to ${stageData.tempMin}-${stageData.tempMax}°C for optimal ${stageData.name.toLowerCase()} stage growth.`
+                });
+            } else if (airTemp > stageData.tempMax) {
+                recommendations.push({
+                    title: "Temperature Adjustment",
+                    message: `Decrease temperature to ${stageData.tempMin}-${stageData.tempMax}°C to prevent heat stress.`
+                });
+            }
+            
+            // 光照建议
+            if (cropSettings.currentStage === "Vegetative" && light < 4000) {
+                recommendations.push({
+                    title: "Light Adjustment",
+                    message: "Increase light intensity to 4000-6000 lux for optimal leaf growth during vegetative stage."
+                });
+            } else if (cropSettings.currentStage === "Flowering" && light < 3000) {
+                recommendations.push({
+                    title: "Light Adjustment",
+                    message: "Ensure adequate light (3000-5000 lux) for proper flower development."
+                });
+            }
+            
+            // 湿度建议
+            if (humidity < stageData.humidityMin) {
+                recommendations.push({
+                    title: "Humidity Adjustment",
+                    message: `Increase humidity to ${stageData.humidityMin}-${stageData.humidityMax}% for current growth stage.`
+                });
+            } else if (humidity > stageData.humidityMax) {
+                recommendations.push({
+                    title: "Humidity Adjustment",
+                    message: `Reduce humidity to ${stageData.humidityMin}-${stageData.humidityMax}% to prevent fungal diseases.`
+                });
+            }
+            
+            if (recommendations.length === 0) {
+                recommendations.push({
+                    title: "Optimal Conditions",
+                    message: "Current conditions are optimal for the current growth stage. Maintain current parameters."
+                });
+            }
+            
+            growthRecommendations.innerHTML = "";
+            recommendations.forEach(rec => {
+                const div = document.createElement("div");
+                div.className = "mb-2";
+                div.innerHTML = `
+                    <div class="font-medium text-green-700 mb-1">${rec.title}:</div>
+                    <div class="text-sm">${rec.message}</div>
+                `;
+                growthRecommendations.appendChild(div);
+            });
+        }
+
+        // 设置异常历史页面筛选器默认值
+        function setupAlarmHistoryFilters() {
+            if (sensorData.length > 0) {
+                const firstTimestamp = sensorData[0].timestamps;
+                const lastTimestamp = sensorData[sensorData.length - 1].timestamps;
+                
+                const endDate = new Date(lastTimestamp);
+                const startDate = new Date(endDate);
+                startDate.setDate(startDate.getDate() - 7);
+                
+                alarmStartTime.value = formatDateTimeForInput(startDate);
+                alarmEndTime.value = formatDateTimeForInput(endDate);
+            }
+        }
+
+        // 格式化日期时间用于input[type=datetime-local]
+        function formatDateTimeForInput(date) {
+            return date.toISOString().slice(0, 16);
+        }
+
+        // 填充日期选择器
+        function populateDateSelector() {
+            const dates = [...new Set(sensorData.map(item => item.timestamps.split(' ')[0]))];
+            
+            dateSelect.innerHTML = '';
+            
+            dates.forEach(date => {
+                const option = document.createElement('option');
+                option.value = date;
+                option.textContent = date;
+                dateSelect.appendChild(option);
+            });
+            
+            if (dates.length > 0) {
+                dateSelect.value = dates[dates.length - 1];
+            }
+        }
+
+        // 初始化实时图表
+        function initRealTimeChart() {
+            const ctx = document.getElementById("real-time-chart").getContext("2d");
+            
+            realTimeChart = new Chart(ctx, {
+                type: "line",
+                data: {
+                    labels: [],
+                    datasets: [
+                        {
+                            label: "Air Temperature (°C)",
+                            data: [],
+                            borderColor: "#ef4444",
+                            backgroundColor: "rgba(239, 68, 68, 0.1)",
+                            tension: 0.3,
+                            yAxisID: "y"
+                        },
+                        {
+                            label: "Air Humidity (%)",
+                            data: [],
+                            borderColor: "#3b82f6",
+                            backgroundColor: "rgba(59, 130, 246, 0.1)",
+                            tension: 0.3,
+                            yAxisID: "y1"
+                        },
+                        {
+                            label: "Light Intensity (lux)",
+                            data: [],
+                            borderColor: "#f59e0b",
+                            backgroundColor: "rgba(245, 158, 11, 0.1)",
+                            tension: 0.3,
+                            yAxisID: "y2"
+                        },
+                        {
+                            label: "CO₂ (ppm)",
+                            data: [],
+                            borderColor: "#8b5cf6",
+                            backgroundColor: "rgba(139, 92, 246, 0.1)",
+                            tension: 0.3,
+                            yAxisID: "y3"
+                        },
+                        {
+                            label: "Soil Temperature (°C)",
+                            data: [],
+                            borderColor: "#ec4899",
+                            backgroundColor: "rgba(236, 72, 153, 0.1)",
+                            tension: 0.3,
+                            yAxisID: "y"
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: "index",
+                        intersect: false,
+                    },
+                    scales: {
+                        x: {
+                            type: 'linear',
+                            position: 'bottom',
+                            title: {
+                                display: true,
+                                text: 'Time'
+                            },
+                            ticks: {
+                                callback: function(value) {
+                                    if (realTimeDataPoints[value]) {
+                                        return realTimeDataPoints[value].time;
+                                    }
+                                    return '';
+                                }
+                            }
+                        },
+                        y: {
+                            type: "linear",
+                            position: "left",
+                            title: {
+                                display: true,
+                                text: "Temperature (°C)"
+                            },
+                            grid: {
+                                color: "rgba(239, 68, 68, 0.1)"
+                            },
+                            min: dangerRanges.airTemperature.min - 5,
+                            max: dangerRanges.airTemperature.max + 5
+                        },
+                        y1: {
+                            type: "linear",
+                            position: "right",
+                            title: {
+                                display: true,
+                                text: "Air Humidity (%)"
+                            },
+                            grid: {
+                                drawOnChartArea: false
+                            },
+                            min: dangerRanges.airHumidity.min - 10,
+                            max: dangerRanges.airHumidity.max + 10,
+                            offset: true
+                        },
+                        y2: {
+                            type: "linear",
+                            position: "left",
+                            title: {
+                                display: true,
+                                text: "Light Intensity (lux)"
+                            },
+                            grid: {
+                                drawOnChartArea: false
+                            },
+                            min: 0,
+                            max: dangerRanges.lightIntensity.max + 500,
+                            offset: true
+                        },
+                        y3: {
+                            type: "linear",
+                            position: "right",
+                            title: {
+                                display: true,
+                                text: "CO₂ (ppm)"
+                            },
+                            grid: {
+                                drawOnChartArea: false
+                            },
+                            min: dangerRanges.co2.min - 100,
+                            max: dangerRanges.co2.max + 100,
+                            offset: true
+                        }
+                    }
+                }
+            });
+        }
+
+        // 初始化历史图表
+        function initHistoryChart() {
+            const ctx = document.getElementById("history-chart").getContext("2d");
+            
+            historyChart = new Chart(ctx, {
+                type: "line",
+                data: {
+                    labels: Array.from({length: 24}, (_, i) => `${i}:00`),
+                    datasets: []
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: "index",
+                        intersect: false,
+                    },
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Hour'
+                            }
+                        },
+                        y: {
+                            type: "linear",
+                            display: true,
+                            position: "left",
+                            title: {
+                                display: true,
+                                text: "Temperature (°C)"
+                            },
+                            grid: {
+                                drawOnChartArea: false,
+                            },
+                            min: dangerRanges.airTemperature.min - 5,
+                            max: dangerRanges.airTemperature.max + 5
+                        },
+                        y1: {
+                            type: "linear",
+                            display: true,
+                            position: "right",
+                            title: {
+                                display: true,
+                                text: "Humidity (%)"
+                            },
+                            grid: {
+                                drawOnChartArea: false,
+                            },
+                            min: dangerRanges.airHumidity.min - 10,
+                            max: dangerRanges.airHumidity.max + 10
+                        },
+                        y2: {
+                            type: "linear",
+                            display: false,
+                            position: "left",
+                            title: {
+                                display: true,
+                                text: "Light (lux)"
+                            },
+                            grid: {
+                                drawOnChartArea: false,
+                            },
+                            min: 0,
+                            max: dangerRanges.lightIntensity.max + 500
+                        },
+                        y3: {
+                            type: "linear",
+                            display: false,
+                            position: "right",
+                            title: {
+                                display: true,
+                                text: "CO₂ (ppm)"
+                            },
+                            grid: {
+                                drawOnChartArea: false,
+                            },
+                            min: dangerRanges.co2.min - 100,
+                            max: dangerRanges.co2.max + 100
+                        }
+                    }
+                }
+            });
+            
+            updateHistoryChart();
+        }
+
+        // 更新实时数据
+        function updateRealTimeData() {
+            if (sensorData.length === 0) return;
+            
+            const currentData = sensorData[currentDataIndex];
+            
+            lastUpdatedTime.textContent = currentData.timestamps.split(' ')[1];
+            
+            // 更新实时数据卡片
+            document.getElementById("air-temp-value").textContent = `${currentData.airTemperature}°C`;
+            document.getElementById("air-humidity-value").textContent = `${currentData.airHumidity}%`;
+            document.getElementById("light-value").textContent = `${currentData.lightIntensity}lux`;
+            document.getElementById("co2-value").textContent = `${currentData.co2}ppm`;
+            
+            const soilTempValue = document.getElementById("soil-temp-value");
+            if (currentData.soilTemperature === "-" || !currentData.soilTemperature) {
+                soilTempValue.textContent = "-";
+            } else {
+                soilTempValue.textContent = `${currentData.soilTemperature}°C`;
+            }
+            
+            updateStatusIndicators(currentData);
+            updateRealTimeChart(currentData);
+            checkAndRecordAlarms(currentData);
+            updateGrowthRecommendations();
+            updateParameterRangeStatus(currentData);
+            drawPumpkinVisualization(); // 更新南瓜可视化
+            
+            currentDataIndex = (currentDataIndex + 1) % sensorData.length;
+        }
+
+        // 更新参数范围表格状态
+        function updateParameterRangeStatus(data) {
+            const airTemp = parseFloat(data.airTemperature);
+            const airHumidity = parseFloat(data.airHumidity);
+            const lightIntensity = parseFloat(data.lightIntensity);
+            const co2 = parseFloat(data.co2);
+            const soilTemp = data.soilTemperature === "-" || !data.soilTemperature ? null : parseFloat(data.soilTemperature);
+            
+            // 更新空气温度状态
+            const airTempStatus = document.getElementById("range-air-temp-status");
+            if (airTemp >= dangerRanges.airTemperature.min && airTemp <= dangerRanges.airTemperature.max) {
+                airTempStatus.textContent = "Normal";
+                airTempStatus.className = "text-xs px-2 py-1 rounded-full bg-green-100 text-green-800";
+            } else {
+                airTempStatus.textContent = "Danger";
+                airTempStatus.className = "text-xs px-2 py-1 rounded-full bg-red-100 text-red-800";
+            }
+            
+            // 更新空气湿度状态
+            const airHumidityStatus = document.getElementById("range-air-humidity-status");
+            if (airHumidity >= dangerRanges.airHumidity.min && airHumidity <= dangerRanges.airHumidity.max) {
+                airHumidityStatus.textContent = "Normal";
+                airHumidityStatus.className = "text-xs px-2 py-1 rounded-full bg-green-100 text-green-800";
+            } else {
+                airHumidityStatus.textContent = "Danger";
+                airHumidityStatus.className = "text-xs px-2 py-1 rounded-full bg-red-100 text-red-800";
+            }
+            
+            // 更新光照强度状态
+            const lightStatus = document.getElementById("range-light-status");
+            if (lightIntensity <= dangerRanges.lightIntensity.max) {
+                lightStatus.textContent = "Normal";
+                lightStatus.className = "text-xs px-2 py-1 rounded-full bg-green-100 text-green-800";
+            } else {
+                lightStatus.textContent = "Danger";
+                lightStatus.className = "text-xs px-2 py-1 rounded-full bg-red-100 text-red-800";
+            }
+            
+            // 更新CO2浓度状态
+            const co2Status = document.getElementById("range-co2-status");
+            if (co2 >= dangerRanges.co2.min && co2 <= dangerRanges.co2.max) {
+                co2Status.textContent = "Normal";
+                co2Status.className = "text-xs px-2 py-1 rounded-full bg-green-100 text-green-800";
+            } else {
+                co2Status.textContent = "Danger";
+                co2Status.className = "text-xs px-2 py-1 rounded-full bg-red-100 text-red-800";
+            }
+            
+            // 更新土壤温度状态
+            const soilTempStatus = document.getElementById("range-soil-temp-status");
+            if (soilTemp === null) {
+                soilTempStatus.textContent = "No data";
+                soilTempStatus.className = "text-xs px-2 py-1 rounded-full bg-gray-100 text-gray-800";
+            } else if (soilTemp >= dangerRanges.soilTemperature.min && soilTemp <= dangerRanges.soilTemperature.max) {
+                soilTempStatus.textContent = "Normal";
+                soilTempStatus.className = "text-xs px-2 py-1 rounded-full bg-green-100 text-green-800";
+            } else {
+                soilTempStatus.textContent = "Danger";
+                soilTempStatus.className = "text-xs px-2 py-1 rounded-full bg-red-100 text-red-800";
+            }
+        }
+
+        // 检查并记录异常数据 - 使用新的危险区间
+        function checkAndRecordAlarms(data) {
+            const airTemp = parseFloat(data.airTemperature);
+            const airHumidity = parseFloat(data.airHumidity);
+            const lightIntensity = parseFloat(data.lightIntensity);
+            const co2 = parseFloat(data.co2);
+            const soilTemp = data.soilTemperature === "-" || !data.soilTemperature ? null : parseFloat(data.soilTemperature);
+            
+            // 检查空气温度 - 危险区间：< 15℃ 或 > 40℃
+            if (airTemp < dangerRanges.airTemperature.min || airTemp > dangerRanges.airTemperature.max) {
+                const status = airTemp > dangerRanges.airTemperature.max ? "Too high" : "Too low";
+                const alarm = {
+                    timestamp: data.timestamps,
+                    index: "Air Temperature",
+                    value: airTemp,
+                    status: `${status} (Danger range: < ${dangerRanges.airTemperature.min}°C or > ${dangerRanges.airTemperature.max}°C)`,
+                    solution: airTemp > dangerRanges.airTemperature.max ? 
+                             "Increase ventilation or activate cooling system" : 
+                             "Increase heating or reduce ventilation"
+                };
+                addAlarmIfNotExists(alarm);
+            }
+            
+            // 检查空气湿度 - 危险区间：< 40% 或 > 90%
+            if (airHumidity < dangerRanges.airHumidity.min || airHumidity > dangerRanges.airHumidity.max) {
+                const status = airHumidity > dangerRanges.airHumidity.max ? "Too high" : "Too low";
+                const alarm = {
+                    timestamp: data.timestamps,
+                    index: "Air Humidity",
+                    value: airHumidity,
+                    status: `${status} (Danger range: < ${dangerRanges.airHumidity.min}% or > ${dangerRanges.airHumidity.max}%)`,
+                    solution: airHumidity > dangerRanges.airHumidity.max ? 
+                             "Increase ventilation to reduce humidity" : 
+                             "Increase spraying or irrigation"
+                };
+                addAlarmIfNotExists(alarm);
+            }
+            
+            // 检查光照强度 - 危险区间：> 2500 lux
+            if (lightIntensity > dangerRanges.lightIntensity.max) {
+                const alarm = {
+                    timestamp: data.timestamps,
+                    index: "Light Intensity",
+                    value: lightIntensity,
+                    status: `Too strong (Danger range: > ${dangerRanges.lightIntensity.max} lux)`,
+                    solution: "Activate shading system"
+                };
+                addAlarmIfNotExists(alarm);
+            }
+            
+            // 检查CO2浓度 - 危险区间：< 300 ppm 或 > 1000 ppm
+            if (co2 < dangerRanges.co2.min || co2 > dangerRanges.co2.max) {
+                const status = co2 > dangerRanges.co2.max ? "Too high" : "Too low";
+                const alarm = {
+                    timestamp: data.timestamps,
+                    index: "CO2 Concentration",
+                    value: co2,
+                    status: `${status} (Danger range: < ${dangerRanges.co2.min} ppm or > ${dangerRanges.co2.max} ppm)`,
+                    solution: co2 > dangerRanges.co2.max ? "Increase ventilation" : "Supplement CO2"
+                };
+                addAlarmIfNotExists(alarm);
+            }
+            
+            // 检查土壤温度 - 危险区间：< 15℃ 或 > 40℃
+            if (soilTemp !== null && (soilTemp < dangerRanges.soilTemperature.min || soilTemp > dangerRanges.soilTemperature.max)) {
+                const status = soilTemp > dangerRanges.soilTemperature.max ? "Too high" : "Too low";
+                const alarm = {
+                    timestamp: data.timestamps,
+                    index: "Soil Temperature",
+                    value: soilTemp,
+                    status: `${status} (Danger range: < ${dangerRanges.soilTemperature.min}°C or > ${dangerRanges.soilTemperature.max}°C)`,
+                    solution: soilTemp > dangerRanges.soilTemperature.max ? "Increase ventilation or reduce heating" : "Increase soil heating"
+                };
+                addAlarmIfNotExists(alarm);
+            }
+            
+            renderAlarmTable();
+        }
+
+        // 添加异常数据
+        function addAlarmIfNotExists(newAlarm) {
+            const exists = allAlarms.some(alarm => 
+                alarm.timestamp === newAlarm.timestamp && 
+                alarm.index === newAlarm.index
+            );
+            
+            if (!exists) {
+                allAlarms.push(newAlarm);
+                allAlarms.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+                
+                // 发送通知
+                if (systemSettings.notifications) {
+                    sendNotification(`Alert: ${newAlarm.index}`, 
+                        `Value: ${newAlarm.value}. ${newAlarm.solution}`);
+                }
+            }
+        }
+
+        // 更新实时图表
+        function updateRealTimeChart(currentData) {
+            if (!realTimeChart) return;
+            
+            const timeLabel = currentData.timestamps.split(' ')[1];
+            realTimeDataPoints.push({
+                time: timeLabel,
+                airTemperature: parseFloat(currentData.airTemperature),
+                airHumidity: parseFloat(currentData.airHumidity),
+                lightIntensity: parseFloat(currentData.lightIntensity),
+                co2: parseFloat(currentData.co2),
+                soilTemperature: currentData.soilTemperature === "-" ? null : parseFloat(currentData.soilTemperature)
+            });
+            
+            if (realTimeDataPoints.length > MAX_REALTIME_POINTS) {
+                realTimeDataPoints.shift();
+            }
+            
+            realTimeChart.data.labels = realTimeDataPoints.map((_, index) => index);
+            realTimeChart.data.datasets[0].data = realTimeDataPoints.map(point => point.airTemperature);
+            realTimeChart.data.datasets[1].data = realTimeDataPoints.map(point => point.airHumidity);
+            realTimeChart.data.datasets[2].data = realTimeDataPoints.map(point => point.lightIntensity);
+            realTimeChart.data.datasets[3].data = realTimeDataPoints.map(point => point.co2);
+            realTimeChart.data.datasets[4].data = realTimeDataPoints.map(point => point.soilTemperature);
+            
+            realTimeChart.update();
+        }
+
+        // 更新状态指示器 - 使用新的危险区间
+        function updateStatusIndicators(data) {
+            const airTemp = parseFloat(data.airTemperature);
+            const airHumidity = parseFloat(data.airHumidity);
+            const lightIntensity = parseFloat(data.lightIntensity);
+            const co2 = parseFloat(data.co2);
+            const soilTemp = data.soilTemperature === "-" || !data.soilTemperature ? null : parseFloat(data.soilTemperature);
+            
+            // 空气温度状态 - 危险区间：< 15℃ 或 > 40℃
+            const airTempStatus = document.getElementById("air-temp-status");
+            const airTempStatusText = document.getElementById("air-temp-status-text");
+            if (airTemp >= dangerRanges.airTemperature.min && airTemp <= dangerRanges.airTemperature.max) {
+                airTempStatus.className = "status-indicator status-normal";
+                airTempStatusText.textContent = "Normal";
+                airTempStatusText.className = "text-xs text-gray-500";
+            } else {
+                airTempStatus.className = "status-indicator status-alert";
+                airTempStatusText.textContent = "Alert";
+                airTempStatusText.className = "text-xs text-red-500";
+            }
+            
+            // 空气湿度状态 - 危险区间：< 40% 或 > 90%
+            const airHumidityStatus = document.getElementById("air-humidity-status");
+            const airHumidityStatusText = document.getElementById("air-humidity-status-text");
+            if (airHumidity >= dangerRanges.airHumidity.min && airHumidity <= dangerRanges.airHumidity.max) {
+                airHumidityStatus.className = "status-indicator status-normal";
+                airHumidityStatusText.textContent = "Normal";
+                airHumidityStatusText.className = "text-xs text-gray-500";
+            } else {
+                airHumidityStatus.className = "status-indicator status-alert";
+                airHumidityStatusText.textContent = "Alert";
+                airHumidityStatusText.className = "text-xs text-red-500";
+            }
+            
+            // 光照强度状态 - 危险区间：> 2500 lux
+            const lightStatus = document.getElementById("light-status");
+            const lightStatusText = document.getElementById("light-status-text");
+            if (lightIntensity <= dangerRanges.lightIntensity.max) {
+                lightStatus.className = "status-indicator status-normal";
+                lightStatusText.textContent = "Normal";
+                lightStatusText.className = "text-xs text-gray-500";
+            } else {
+                lightStatus.className = "status-indicator status-alert";
+                lightStatusText.textContent = "Alert";
+                lightStatusText.className = "text-xs text-red-500";
+            }
+            
+            // CO2浓度状态 - 危险区间：< 300 ppm 或 > 1000 ppm
+            const co2Status = document.getElementById("co2-status");
+            const co2StatusText = document.getElementById("co2-status-text");
+            if (co2 >= dangerRanges.co2.min && co2 <= dangerRanges.co2.max) {
+                co2Status.className = "status-indicator status-normal";
+                co2StatusText.textContent = "Normal";
+                co2StatusText.className = "text-xs text-gray-500";
+            } else {
+                co2Status.className = "status-indicator status-alert";
+                co2StatusText.textContent = "Alert";
+                co2StatusText.className = "text-xs text-red-500";
+            }
+            
+            // 土壤温度状态 - 危险区间：< 15℃ 或 > 40℃
+            const soilTempStatus = document.getElementById("soil-temp-status");
+            const soilTempStatusText = document.getElementById("soil-temp-status-text");
+            if (soilTemp === null) {
+                soilTempStatus.className = "status-indicator status-unknown";
+                soilTempStatusText.textContent = "No data";
+                soilTempStatusText.className = "text-xs text-gray-500";
+            } else if (soilTemp >= dangerRanges.soilTemperature.min && soilTemp <= dangerRanges.soilTemperature.max) {
+                soilTempStatus.className = "status-indicator status-normal";
+                soilTempStatusText.textContent = "Normal";
+                soilTempStatusText.className = "text-xs text-gray-500";
+            } else {
+                soilTempStatus.className = "status-indicator status-alert";
+                soilTempStatusText.textContent = "Alert";
+                soilTempStatusText.className = "text-xs text-red-500";
+            }
+        }
+
+        // 更新历史图表
+        function updateHistoryChart() {
+            if (!historyChart || !dateSelect.value) return;
+            
+            const selectedDate = dateSelect.value;
+            const dayData = sensorData.filter(item => item.timestamps.startsWith(selectedDate));
+            
+            const hourlyData = {};
+            
+            for (let i = 0; i < 24; i++) {
+                hourlyData[i] = {
+                    airTemperature: [],
+                    airHumidity: [],
+                    lightIntensity: [],
+                    co2: [],
+                    soilTemperature: []
+                };
+            }
+            
+            dayData.forEach(item => {
+                const hour = parseInt(item.timestamps.split(' ')[1].split(':')[0]);
+                
+                if (hourlyData[hour]) {
+                    hourlyData[hour].airTemperature.push(parseFloat(item.airTemperature));
+                    hourlyData[hour].airHumidity.push(parseFloat(item.airHumidity));
+                    hourlyData[hour].lightIntensity.push(parseFloat(item.lightIntensity));
+                    hourlyData[hour].co2.push(parseFloat(item.co2));
+                    
+                    if (item.soilTemperature !== "-") {
+                        hourlyData[hour].soilTemperature.push(parseFloat(item.soilTemperature));
+                    }
+                }
+            });
+            
+            const hourlyAverages = {};
+            for (let i = 0; i < 24; i++) {
+                hourlyAverages[i] = {};
+                
+                ['airTemperature', 'airHumidity', 'lightIntensity', 'co2', 'soilTemperature'].forEach(indicator => {
+                    const values = hourlyData[i][indicator];
+                    if (values.length > 0) {
+                        hourlyAverages[i][indicator] = values.reduce((sum, value) => sum + value, 0) / values.length;
+                    } else {
+                        hourlyAverages[i][indicator] = null;
+                    }
+                });
+            }
+            
+            const selectedIndicators = Array.from(indicatorSelects)
+                .filter(checkbox => checkbox.checked)
+                .map(checkbox => checkbox.value);
+            
+            const datasets = [];
+            const colors = {
+                airTemperature: "#ef4444",
+                airHumidity: "#3b82f6",
+                lightIntensity: "#f59e0b",
+                co2: "#8b5cf6",
+                soilTemperature: "#ec4899"
+            };
+            
+            const labels = {
+                airTemperature: "Air Temperature (°C)",
+                airHumidity: "Air Humidity (%)",
+                lightIntensity: "Light Intensity (lux)",
+                co2: "CO₂ Concentration (ppm)",
+                soilTemperature: "Soil Temperature (°C)"
+            };
+            
+            const yAxisMap = {
+                airTemperature: "y",
+                airHumidity: "y1",
+                lightIntensity: "y2",
+                co2: "y3",
+                soilTemperature: "y"
+            };
+            
+            historyChart.options.scales.y.display = selectedIndicators.includes("airTemperature") || selectedIndicators.includes("soilTemperature");
+            historyChart.options.scales.y1.display = selectedIndicators.includes("airHumidity");
+            historyChart.options.scales.y2.display = selectedIndicators.includes("lightIntensity");
+            historyChart.options.scales.y3.display = selectedIndicators.includes("co2");
+            
+            selectedIndicators.forEach(indicator => {
+                const data = [];
+                for (let i = 0; i < 24; i++) {
+                    data.push(hourlyAverages[i][indicator]);
+                }
+                
+                datasets.push({
+                    label: labels[indicator],
+                    data: data,
+                    borderColor: colors[indicator],
+                    backgroundColor: colors[indicator] + "20",
+                    tension: 0.3,
+                    yAxisID: yAxisMap[indicator]
+                });
+            });
+            
+            historyChart.data.datasets = datasets;
+            historyChart.update();
+        }
+
+        // 渲染异常预警表格
+        function renderAlarmTable() {
+            const alarmTableBody = document.getElementById("alarm-table-body");
+            alarmTableBody.innerHTML = "";
+            
+            const recentAlarms = allAlarms.slice(0, 10);
+            
+            recentAlarms.forEach(alarm => {
+                const row = document.createElement("tr");
+                row.className = "border-b border-gray-200 hover:bg-gray-50";
+                row.innerHTML = `
+                    <td class="py-2 px-4">${alarm.timestamp}</td>
+                    <td class="py-2 px-4">${alarm.index}</td>
+                    <td class="py-2 px-4">${alarm.value}</td>
+                    <td class="py-2 px-4">
+                        <span class="text-red-500 font-medium">${alarm.status}</span>
+                    </td>
+                    <td class="py-2 px-4">${alarm.solution}</td>
+                `;
+                alarmTableBody.appendChild(row);
+            });
+            
+            if (recentAlarms.length === 0) {
+                const row = document.createElement("tr");
+                row.innerHTML = `
+                    <td colspan="5" class="py-4 px-4 text-center text-gray-500">
+                        No anomaly alerts in the past 7 days
+                    </td>
+                `;
+                alarmTableBody.appendChild(row);
+            }
+        }
+
+        // 筛选异常数据
+        function filterAlarms() {
+            const indexFilter = alarmIndexFilter.value;
+            const startTime = alarmStartTime.value;
+            const endTime = alarmEndTime.value;
+            
+            filteredAlarms = allAlarms.filter(alarm => {
+                if (indexFilter && alarm.index !== indexFilter) {
+                    return false;
+                }
+                
+                const alarmTime = new Date(alarm.timestamp);
+                if (startTime) {
+                    const start = new Date(startTime);
+                    if (alarmTime < start) return false;
+                }
+                
+                if (endTime) {
+                    const end = new Date(endTime);
+                    if (alarmTime > end) return false;
+                }
+                
+                return true;
+            });
+            
+            currentAlarmPage = 1;
+        }
+
+        // 重置异常数据筛选条件
+        function resetAlarmFilters() {
+            alarmIndexFilter.value = "";
+            setupAlarmHistoryFilters();
+            filteredAlarms = [...allAlarms];
+            currentAlarmPage = 1;
+        }
+
+        // 渲染异常历史表格
+        function renderAlarmHistoryTable() {
+            if (filteredAlarms.length === 0) {
+                filteredAlarms = [...allAlarms];
+            }
+            
+            alarmHistoryTableBody.innerHTML = "";
+            
+            const totalPages = Math.ceil(filteredAlarms.length / ALARMS_PER_PAGE);
+            const startIndex = (currentAlarmPage - 1) * ALARMS_PER_PAGE;
+            const endIndex = Math.min(startIndex + ALARMS_PER_PAGE, filteredAlarms.length);
+            const pageAlarms = filteredAlarms.slice(startIndex, endIndex);
+            
+            pageAlarms.forEach(alarm => {
+                const row = document.createElement("tr");
+                row.className = "border-b border-gray-200 hover:bg-gray-50";
+                row.innerHTML = `
+                    <td class="py-2 px-4">${alarm.timestamp}</td>
+                    <td class="py-2 px-4">${alarm.index}</td>
+                    <td class="py-2 px-4">${alarm.value}</td>
+                    <td class="py-2 px-4">
+                        <span class="text-red-500 font-medium">${alarm.status}</span>
+                    </td>
+                    <td class="py-2 px-4">${alarm.solution}</td>
+                `;
+                alarmHistoryTableBody.appendChild(row);
+            });
+            
+            alarmHistoryCount.textContent = filteredAlarms.length;
+            currentPage.textContent = currentAlarmPage;
+            
+            prevPageBtn.disabled = currentAlarmPage === 1;
+            nextPageBtn.disabled = currentAlarmPage === totalPages || totalPages === 0;
+            
+            if (pageAlarms.length === 0) {
+                const row = document.createElement("tr");
+                row.innerHTML = `
+                    <td colspan="5" class="py-4 px-4 text-center text-gray-500">
+                        No anomaly data found matching the criteria
+                    </td>
+                `;
+                alarmHistoryTableBody.appendChild(row);
+            }
+        }
+
+        // 启动数据更新
+        function startDataUpdates() {
+            dataUpdateInterval = setInterval(() => {
+                updateRealTimeData();
+            }, systemSettings.updateFrequency);
+        }
+
+        // 启动天气自动更新
+        function startWeatherUpdates() {
+            weatherUpdateInterval = setInterval(() => {
+                fetchWeatherData();
+            }, systemSettings.weatherUpdateFrequency);
+        }
+
+        // 初始化应用
+        function normalizeVisibleMetric(points, key) {
+            const values = points
+                .map(point => point[key])
+                .filter(value => value !== null && value !== undefined && Number.isFinite(value));
+
+            if (values.length === 0) {
+                return points.map(() => null);
+            }
+
+            const min = Math.min(...values);
+            const max = Math.max(...values);
+            const spread = max - min;
+
+            if (spread === 0) {
+                return points.map(point => Number.isFinite(point[key]) ? 50 : null);
+            }
+
+            return points.map(point => {
+                const value = point[key];
+                if (value === null || value === undefined || !Number.isFinite(value)) {
+                    return null;
+                }
+                return ((value - min) / spread) * 100;
+            });
+        }
+
+        function initRealTimeChart() {
+            const ctx = document.getElementById("real-time-chart").getContext("2d");
+            const datasetStyles = [
+                ["#ef4444", "rgba(239, 68, 68, 0.1)"],
+                ["#3b82f6", "rgba(59, 130, 246, 0.1)"],
+                ["#f59e0b", "rgba(245, 158, 11, 0.1)"],
+                ["#8b5cf6", "rgba(139, 92, 246, 0.1)"],
+                ["#ec4899", "rgba(236, 72, 153, 0.1)"]
+            ];
+
+            realTimeChart = new Chart(ctx, {
+                type: "line",
+                data: {
+                    labels: [],
+                    datasets: realTimeMetrics.map((metric, index) => ({
+                        label: metric.label,
+                        metricKey: metric.key,
+                        unit: metric.unit,
+                        data: [],
+                        borderColor: datasetStyles[index][0],
+                        backgroundColor: datasetStyles[index][1],
+                        tension: 0.35,
+                        pointRadius: 2,
+                        yAxisID: "y"
+                    }))
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: {
+                        padding: {
+                            top: 18,
+                            right: 16,
+                            bottom: 8,
+                            left: 8
+                        }
+                    },
+                    interaction: {
+                        mode: "index",
+                        intersect: false
+                    },
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const dataset = context.dataset;
+                                    const point = realTimeDataPoints[context.dataIndex];
+                                    const rawValue = point ? point[dataset.metricKey] : null;
+                                    const trendValue = Number.isFinite(context.parsed.y) ? context.parsed.y.toFixed(0) : "--";
+                                    if (rawValue === null || rawValue === undefined || Number.isNaN(rawValue)) {
+                                        return `${dataset.label}: no data`;
+                                    }
+                                    return `${dataset.label}: ${rawValue} ${dataset.unit} (${trendValue}% trend)`;
+                                }
+                            }
+                        },
+                        legend: {
+                            labels: {
+                                usePointStyle: true,
+                                boxWidth: 10
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            type: "linear",
+                            position: "bottom",
+                            title: {
+                                display: true,
+                                text: "Time"
+                            },
+                            ticks: {
+                                callback: function(value) {
+                                    if (realTimeDataPoints[value]) {
+                                        return realTimeDataPoints[value].time;
+                                    }
+                                    return "";
+                                }
+                            }
+                        },
+                        y: {
+                            type: "linear",
+                            position: "left",
+                            min: -5,
+                            max: 105,
+                            title: {
+                                display: true,
+                                text: "Relative trend in visible window"
+                            },
+                            ticks: {
+                                stepSize: 5,
+                                callback: function(value) {
+                                    if (value < 0 || value > 100) {
+                                        return "";
+                                    }
+                                    return `${value}%`;
+                                }
+                            },
+                            grid: {
+                                color: "rgba(148, 163, 184, 0.18)"
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateRealTimeChart(currentData) {
+            if (!realTimeChart) return;
+            
+            const timeLabel = currentData.timestamps.split(" ")[1];
+            realTimeDataPoints.push({
+                time: timeLabel,
+                airTemperature: parseFloat(currentData.airTemperature),
+                airHumidity: parseFloat(currentData.airHumidity),
+                lightIntensity: parseFloat(currentData.lightIntensity),
+                co2: parseFloat(currentData.co2),
+                soilTemperature: currentData.soilTemperature === "-" ? null : parseFloat(currentData.soilTemperature)
+            });
+            
+            if (realTimeDataPoints.length > MAX_REALTIME_POINTS) {
+                realTimeDataPoints.shift();
+            }
+
+            realTimeChart.data.labels = realTimeDataPoints.map((_, index) => index);
+            realTimeMetrics.forEach((metric, index) => {
+                realTimeChart.data.datasets[index].data = normalizeVisibleMetric(realTimeDataPoints, metric.key);
+            });
+            
+            realTimeChart.update();
+        }
+
+        function updateRealTimeData() {
+            if (sensorData.length === 0) return;
+
+            if (realTimeDataPoints.length === 0) {
+                const initialWindow = sensorData.slice(currentDataIndex, currentDataIndex + MAX_REALTIME_POINTS);
+                initialWindow.forEach(point => {
+                    updateRealTimeChart(point);
+                });
+                currentDataIndex = (currentDataIndex + initialWindow.length) % sensorData.length;
+            } else {
+                updateRealTimeChart(sensorData[currentDataIndex]);
+                currentDataIndex = (currentDataIndex + 1) % sensorData.length;
+            }
+
+            const currentData = realTimeDataPoints[realTimeDataPoints.length - 1];
+            if (!currentData) return;
+            
+            lastUpdatedTime.textContent = currentData.time;
+            document.getElementById("air-temp-value").textContent = `${currentData.airTemperature}\u00B0C`;
+            document.getElementById("air-humidity-value").textContent = `${currentData.airHumidity}%`;
+            document.getElementById("light-value").textContent = `${currentData.lightIntensity}lux`;
+            document.getElementById("co2-value").textContent = `${currentData.co2}ppm`;
+            
+            const soilTempValue = document.getElementById("soil-temp-value");
+            if (currentData.soilTemperature === null || !currentData.soilTemperature) {
+                soilTempValue.textContent = "-";
+            } else {
+                soilTempValue.textContent = `${currentData.soilTemperature}\u00B0C`;
+            }
+
+            const normalizedCurrentData = {
+                timestamps: `2025-01-01 ${currentData.time}`,
+                airTemperature: currentData.airTemperature,
+                airHumidity: currentData.airHumidity,
+                lightIntensity: currentData.lightIntensity,
+                co2: currentData.co2,
+                soilTemperature: currentData.soilTemperature === null ? "-" : currentData.soilTemperature
+            };
+
+            updateStatusIndicators(normalizedCurrentData);
+            checkAndRecordAlarms(normalizedCurrentData);
+            updateGrowthRecommendations();
+            updateParameterRangeStatus(normalizedCurrentData);
+            drawPumpkinVisualization();
+        }
+
+        init();
+    </script>
+</body>
+</html>
